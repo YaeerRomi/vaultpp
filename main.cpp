@@ -1,7 +1,6 @@
 #include <iostream>
 using namespace std;
-
 int main() {
-    cout << "Hello Assignment 2!" << endl;
+    cout << "Hello from my assignment!" << endl;
     return 0;
 }
