@@ -4,8 +4,22 @@ CONFIG -= app_bundle
 CONFIG -= qt
 
 SOURCES += \
+        authenticationmanager.cpp \
         credential.cpp \
-        main.cpp
+        databasemanager.cpp \
+        encryptionmanager.cpp \
+        main.cpp \
+        passwordgenerator.cpp \
+        passwordmanager.cpp \
+        user.cpp \
+        usermanager.cpp
 
 HEADERS += \
-    credential.h
+    authenticationmanager.h \
+    credential.h \
+    databasemanager.h \
+    encryptionmanager.h \
+    passwordgenerator.h \
+    passwordmanager.h \
+    user.h \
+    usermanager.h
