@@ -3,6 +3,15 @@ CONFIG += console c++17
 CONFIG -= app_bundle
 CONFIG -= qt
 
+macx {
+    INCLUDEPATH += /usr/local/include
+    INCLUDEPATH += /opt/homebrew/include
+
+    LIBS += -L/usr/local/lib -L/opt/homebrew/lib -lsodium
+    QMAKE_RPATHDIR += /usr/local/lib
+    QMAKE_RPATHDIR += /opt/homebrew/lib
+}
+
 SOURCES += \
         authenticationmanager.cpp \
         credential.cpp \
@@ -23,3 +32,4 @@ HEADERS += \
     passwordmanager.h \
     user.h \
     usermanager.h
+
