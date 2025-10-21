@@ -19,7 +19,7 @@ public:
 
     std::string deriveKeyFromMasterPasswordB64(const std::string& password, const std::string& kdfSaltB64);
 
-    std::string EncryptionManager::generateKdfSalt();
+    std::string generateKdfSalt();
 
     std::string encryptPasswordEntry(const std::string& plaintext, const std::string& keyB64);
     std::string decryptPasswordEntry(const std::string& blobB64, const std::string& keyB64);

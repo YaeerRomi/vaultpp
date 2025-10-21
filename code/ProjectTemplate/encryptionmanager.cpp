@@ -94,7 +94,6 @@ std::string EncryptionManager::encryptPasswordEntry(const std::string& plaintext
     // Ciphertext
     std::vector<unsigned char> ciphertext(plaintext.size() + crypto_aead_xchacha20poly1305_ietf_ABYTES);
 
-
     unsigned long long clen = 0;
     const unsigned char* m   = reinterpret_cast<const unsigned char*>(plaintext.data());
     const unsigned long long mlen = static_cast<unsigned long long>(plaintext.size());
@@ -107,6 +106,7 @@ std::string EncryptionManager::encryptPasswordEntry(const std::string& plaintext
             m,  mlen,
             ad, 0ULL,
             nsec, nonce, k) != 0) {
+
         throw std::runtime_error("AEAD encrypt failed");
     }
     ciphertext.resize(static_cast<size_t>(clen));
@@ -127,59 +127,42 @@ std::string EncryptionManager::encryptPasswordEntry(const std::string& plaintext
 std::string EncryptionManager::decryptPasswordEntry(const std::string& blobB64, const std::string& keyB64) {
 
     auto key = fromB64(keyB64);
-    if (keyB64.size() != crypto_aead_xchacha20poly1305_ietf_KEYBYTES)
-        throw std::invalid_argument("bad key size");
-
-    // Base64 decode blob → NONCE || CIPHERTEXT
-    std::vector<unsigned char> blob(blobB64.size());
-    size_t real_len = 0;
-    if (sodium_base642bin(blob.data(), blob.size(),
-                          blobB64.c_str(), blobB64.size(),
-                          nullptr, &real_len, nullptr,
-                          sodium_base64_VARIANT_ORIGINAL) != 0) {
-        throw std::invalid_argument("invalid base64");
+    if (key.size() != crypto_aead_xchacha20poly1305_ietf_KEYBYTES) {
+        throw std::invalid_argument("decryptPasswordEntry: bad key size");
     }
-    blob.resize(real_len);
 
-    // blob layout = NONCE (24) || CIPHERTEXT_AND_TAG
-    const size_t NONCE_LEN = crypto_aead_xchacha20poly1305_ietf_NPUBBYTES;   // 24
-    const size_t MAC_LEN   = crypto_aead_xchacha20poly1305_ietf_ABYTES;      // 16
+    auto blob = fromB64(blobB64);
+
+    const size_t NONCE_LEN = crypto_aead_xchacha20poly1305_ietf_NPUBBYTES; // 24 bytes
+    const size_t MAC_LEN   = crypto_aead_xchacha20poly1305_ietf_ABYTES;    // 16 bytes
 
     if (blob.size() < NONCE_LEN + MAC_LEN) {
         throw std::invalid_argument("decryptPasswordEntry: blob too small");
     }
 
-
     const unsigned char* nonce = blob.data();
-    const unsigned char* c     = blob.data() + NONCE_LEN;
-    const unsigned long long clen = static_cast<unsigned long long>(blob.size() - NONCE_LEN);
+    const unsigned char* ciphertext = blob.data() + NONCE_LEN;
+    size_t ciphertext_len = blob.size() - NONCE_LEN;
 
-    // --- Prepare output plaintext buffer ---
     std::string plaintext;
-    plaintext.resize(clen - MAC_LEN);
+    plaintext.resize(ciphertext_len - MAC_LEN);
 
-    // --- Variable style same as encryption ---
-    unsigned long long mlen = 0ULL;
-    unsigned char* m = reinterpret_cast<unsigned char*>(&plaintext[0]);
-    const unsigned char* ad = nullptr;
-    const unsigned char* nsec = nullptr;
-    const unsigned char* k = key.data();
+    unsigned long long plaintext_len = 0ULL;
 
 
-
-    // --- Decrypt ---
     if (crypto_aead_xchacha20poly1305_ietf_decrypt(
-        m, &mlen,
-        nsec,
-        c, clen,
-        ad, 0ULL,
+        reinterpret_cast<unsigned char*>(&plaintext[0]),
+        &plaintext_len,
+        nullptr,
+        ciphertext, static_cast<unsigned long long>(ciphertext_len),
+        nullptr, 0ULL,
         nonce,
-        key) != 0) {
+            key.data()) != 0) {
 
-        throw std::runtime_error("AEAD auth failed ");
+        throw std::runtime_error("AEAD auth failed");
     }
 
-    plaintext.resize(static_cast<size_t>(plen));
+    plaintext.resize(static_cast<size_t>(plaintext_len));
     return plaintext;
 }
 
