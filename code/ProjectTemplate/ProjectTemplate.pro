@@ -3,6 +3,8 @@ CONFIG += console c++17
 CONFIG -= app_bundle
 CONFIG -= qt
 
+QT += sql
+
 SOURCES += \
         authenticationmanager.cpp \
         credential.cpp \
