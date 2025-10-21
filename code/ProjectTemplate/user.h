@@ -23,8 +23,9 @@ private:
     std::string username_;          // the user's name
     std::string masterHash_;        // hashed password (never store raw)
     std::string loginId_;            //
+    std::string keyB64_;
     int lockoutDuration;
-    int salt;
+
 
 };
 

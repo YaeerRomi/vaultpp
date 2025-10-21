@@ -13,7 +13,6 @@ User::User(std::string username, std::string masterPassword)
 }
 
 bool User::setMasterPassword() {
-
 }
 
 bool User::changeMasterPassword() {
