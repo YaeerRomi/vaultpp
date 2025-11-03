@@ -49,7 +49,7 @@ std::string EncryptionManager::hashMasterPassword (const std::string& plaintext)
 }
 
 bool EncryptionManager::verifyMasterPassword(const std::string& storedHash, const std::string& attempt) {
-    return crypto_pwhash_argon2id_str_verify(storedHash.c_str(), attempt.c_str(), attempt.size() == 0);
+    return crypto_pwhash_str_verify(storedHash.c_str(), attempt.c_str(), attempt.size());
 }
 
 std::string EncryptionManager::generateKdfSalt() {
