@@ -1,7 +1,8 @@
 TEMPLATE = app
 CONFIG += console c++17
 CONFIG -= app_bundle
-CONFIG -= qt
+
+QT += core gui widgets sql
 
 QT += sql
 
@@ -13,6 +14,7 @@ SOURCES += \
         main.cpp \
         passwordgenerator.cpp \
         passwordmanager.cpp \
+        test_database.cpp \
         user.cpp \
         usermanager.cpp
 
