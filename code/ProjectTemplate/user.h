@@ -10,7 +10,6 @@ public:
     User() = default; // default empty user (needed for containers or loading from file)
     User(std::string loginId, std::string masterPassword); // creates a user and stores hashed password
 
-    // Setters
     bool setMasterPassword();
 
     bool changeMasterPassword();
