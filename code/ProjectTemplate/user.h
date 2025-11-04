@@ -3,31 +3,16 @@
 
 #include <string>
 
-class User
-{
-public:
-
-    User() = default; // default empty user (needed for containers or loading from file)
-    User(std::string loginId, std::string masterPassword); // creates a user and stores hashed password
-
-    // Setters
-    bool setMasterPassword();
-
-    bool changeMasterPassword();
-
-    void timeout();
-
-    void logout();
-
-private:
-    std::string username_;          // the user's name
+struct User {
+    std::string username;
     std::string masterHash_;        // hashed password (never store raw)
-    std::string loginId_;            //
     std::string keyB64_;
-    int lockoutDuration;
+    int lockoutDuration = 0;
+    int id = -1;
 
-
+    User() = default;
+    User(const std::string& u, const std::string& hash, const std::string& s, int id = -1)
+        : username(u), masterHash_(hash), keyB64_(s), id(id) {}
 };
-
 
 #endif // USER_H
