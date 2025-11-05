@@ -1,3 +1,3 @@
-#include "passwordmanager.h"
+#include "itemmanager.h"
 
 PasswordManager::PasswordManager() {}

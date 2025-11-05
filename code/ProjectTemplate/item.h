@@ -1,5 +1,5 @@
-#ifndef CREDENTIAL_H
-#define CREDENTIAL_H
+#ifndef ITEM_H
+#define ITEM_H
 #pragma once
 #include <string>
 

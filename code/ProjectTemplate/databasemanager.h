@@ -11,7 +11,7 @@
 #include <QString>
 
 #include "user.h"
-#include "credential.h"
+#include "item.h"
 
 class DatabaseManager
 {
