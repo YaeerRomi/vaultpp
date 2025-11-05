@@ -5,30 +5,30 @@
 using namespace std;
 
 //Constructor
-Credential::Credential(const string& title, const string& username, const string& password, const string& url, const string& notes)
+Item::Item(const string& title, const string& username, const string& password, const string& url, const string& notes)
     : title(title), username(username), password(password), url(url), notes(notes) {}
 
 // Getters
-string Credential::getTitle() const {
+string Item::getTitle() const {
     return title;
 }
 
-string Credential::getUsername() const {
+string Item::getUsername() const {
     return username;
 }
 
-string Credential::getPassword() const {
+string Item::getPassword() const {
     return password;
 }
 
-string Credential::getURL() const {
+string Item::getURL() const {
     return url;
 }
 
-string Credential::getNotes() const {
+string Item::getNotes() const {
     return notes;
 }
 
-void Credential::display() {
+void Item::display() {
     std::cout << this->getTitle() << std::endl;
 }
