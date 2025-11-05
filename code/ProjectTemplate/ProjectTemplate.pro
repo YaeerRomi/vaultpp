@@ -1,16 +1,18 @@
-TEMPLATE = app
-CONFIG += console c++17
-CONFIG -= app_bundle
-CONFIG -= qt
+QT       += core gui widgets
 
-QT += sql
+CONFIG += c++17
+
+TARGET = ProjectTemplate
+TEMPLATE = app
 
 SOURCES += \
         authenticationmanager.cpp \
         credential.cpp \
         databasemanager.cpp \
         encryptionmanager.cpp \
+        logindialog.cpp \
         main.cpp \
+        mainwindow.cpp \
         passwordgenerator.cpp \
         passwordmanager.cpp \
         user.cpp \
@@ -21,7 +23,15 @@ HEADERS += \
     credential.h \
     databasemanager.h \
     encryptionmanager.h \
+    logindialog.h \
+    mainwindow.h \
     passwordgenerator.h \
     passwordmanager.h \
     user.h \
     usermanager.h
+
+FORMS += \
+    logindialog.ui \
+    mainwindow.ui
+
+DISTFILES +=

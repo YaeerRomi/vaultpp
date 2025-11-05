@@ -1,0 +1,165 @@
+/* app.qss - Vault app theme
+   Usage: qApp->setStyleSheet(QFile(":/styles/app.qss").readAll());
+*/
+
+/* ---------- Global ---------- */
+* {
+  /* prefer system font; if you want a custom font, load it in main.cpp and use its family here */
+  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 11pt;
+}
+
+/* Application background */
+QMainWindow, QDialog {
+  background-color: #E6F7F9;            /* soft aqua background */
+}
+
+/* ---------- Sidebar / App label ---------- */
+#appLabel {
+  color: #2B5D6B;
+  font-weight: 700;
+  font-size: 18pt;
+  padding: 2px;
+}
+
+/* Sidebar buttons look like text links (flat) */
+QPushButton#sidebarButton {
+  background: transparent;
+  color: #2B5D6B;
+  border: none;
+  text-align: left;
+  padding: 8px 10px;
+  font-size: 11pt;
+}
+QPushButton#sidebarButton:hover {
+  background: rgba(43,93,107,0.08);
+  border-radius: 8px;
+}
+
+/* ---------- Top bar ---------- */
+QToolButton {
+  background: transparent;
+  border: none;
+  padding: 4px 8px;
+  font-weight: 600;
+}
+QToolButton::menu-indicator { image: none; } /* remove triangle if you prefer */
+
+/* ---------- Buttons ---------- */
+QPushButton {
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                              stop:0 #11a0bd, stop:1 #0c89a3);
+  color: white;
+  border-radius: 8px;
+  padding: 6px 12px;
+  min-height: 28px;
+  min-width: 80px;
+  border: 1px solid rgba(0,0,0,0.05);
+  font-weight: 600;
+}
+QPushButton:hover {
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                              stop:0 #14b4c9, stop:1 #0ea5bb);
+}
+QPushButton:pressed {
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                              stop:0 #0a8a99, stop:1 #07777f);
+}
+
+/* Secondary (flat) buttons - give them objectName "flatButton" */
+QPushButton#flatButton {
+  background: transparent;
+  color: #2B5D6B;
+  border: none;
+  padding: 6px 10px;
+}
+QPushButton#flatButton:hover {
+  background: rgba(43,93,107,0.06);
+  border-radius: 6px;
+}
+
+/* ---------- Cards / Lists / Detail area ---------- */
+QListWidget, QTableView, QTextEdit, QLabel#detailIllustration {
+  background: white;
+  border-radius: 10px;
+  padding: 12px;
+  color: #23393D;
+  /* subtle inner bounding line */
+  border: 1px solid rgba(20,40,44,0.06);
+}
+
+/* Make QListWidget items less dense */
+QListWidget::item {
+  padding: 10px 6px;
+  margin: 2px 0;
+}
+
+/* ---------- Input fields ---------- */
+QLineEdit, QPlainTextEdit, QTextEdit {
+  background: white;
+  border: 1px solid #DCECEF;
+  border-radius: 8px;
+  padding: 6px 8px;
+  color: #000000;             /* typed text color - ensures visibility */
+  selection-background-color: #0A768A;
+  selection-color: white;
+}
+
+/* Focused input gets stronger border */
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus {
+  border: 1px solid #0A768A;
+  outline: none;
+}
+
+/* Placeholder (Qt 5.12+ supports this role) */
+QLineEdit[placeholderText="true"] {
+  color: #9AAFB5;
+}
+
+/* Password fields - same styling as other inputs (bullets are automatic) */
+
+/* ---------- Dialogs ---------- */
+QDialog {
+  background: transparent; /* let parent window bg show */
+}
+
+/* ---------- Menus ---------- */
+QMenu {
+  background: white;
+  border: 1px solid rgba(0,0,0,0.06);
+  border-radius: 8px;
+  padding: 6px;
+}
+QMenu::item {
+  padding: 8px 20px;
+  color: #1E3B3F;
+}
+QMenu::item:selected {
+  background: #EAF7F8;
+}
+
+/* ---------- Tooltips ---------- */
+QToolTip {
+  background-color: #23393D;
+  color: white;
+  border-radius: 4px;
+  padding: 6px;
+}
+
+/* ---------- Misc ---------- */
+QHeaderView::section {
+  background: #F7FBFC;
+  padding: 6px;
+  border: none;
+  font-weight: 600;
+  color: #0B5966;
+}
+
+/* smaller helper text: use objectName "muted" on QLabel to show subtle text */
+QLabel#muted {
+  color: #8EA6AA;
+  font-size: 9pt;
+}
+
+/* ensure QPushButton icon color (if using SVG masks) */
+QPushButton::icon { }
