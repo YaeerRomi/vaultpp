@@ -1,3 +1,3 @@
 #include "itemmanager.h"
 
-PasswordManager::PasswordManager() {}
+ItemManager::ItemManager() {}

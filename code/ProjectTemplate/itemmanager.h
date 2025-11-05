@@ -1,10 +1,10 @@
 #ifndef ITEMMANAGER_H
 #define ITEMMANAGER_H
 
-class PasswordManager
+class ItemManager
 {
 public:
-    PasswordManager();
+    ItemManager();
 };
 
 #endif // ITEMMANAGER_H
