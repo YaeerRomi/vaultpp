@@ -39,11 +39,8 @@ HEADERS += \
     user.h \
     usermanager.h
 
-<<<<<<< HEAD
 FORMS += \
     logindialog.ui \
     mainwindow.ui
 
 DISTFILES +=
-=======
->>>>>>> feature/encryption-manager
