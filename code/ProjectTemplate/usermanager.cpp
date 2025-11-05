@@ -67,7 +67,6 @@ std::shared_ptr<User> UserManager::createUser(const std::string& username, const
     }
 
     // Re-fetch persisted user (to obtain assigned id and canonical stored fields).
-    // DB method name: getUser(username)
     auto dbUser = db_->getUser(username);
     if (!dbUser.has_value()) {
         std::cerr << "Inserted but failed to fetch inserted user\n";
@@ -90,7 +89,6 @@ bool UserManager::deleteUser(const std::string& username) {
     if (!dbUser.has_value()) return false;
 
     // Ask DB to delete by username. The DB function name used below is deleteUserByUsername.
-    // If your DB exposes a different name, adjust accordingly.
     if (!db_->deleteUserByUsername(username)) return false;
 
     if (currentUser_ && currentUser_->username == username) {
