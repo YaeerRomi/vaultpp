@@ -28,7 +28,6 @@ UserManager::UserManager(DatabaseManager* dbManager, EncryptionManager* encManag
     if (!db_ || !enc_) throw std::invalid_argument("DatabaseManager and EncryptionManager pointers are required");
 }
 
-
 std::shared_ptr<User> UserManager::createUser(const std::string& username, const std::string& masterPassword) {
     if (username.empty() || masterPassword.empty()) {
         std::cerr << "Username and password required\n";
