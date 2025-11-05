@@ -8,7 +8,7 @@ DatabaseManager::DatabaseManager() {
     QDir().mkpath(appDataDir);
     dbPath_ = appDataDir + "/vault.db";
 
-    QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE");
+    db_ = QSqlDatabase::addDatabase("QSQLITE");
     db_.setDatabaseName(dbPath_);
 
     if (!db_.open()) {

@@ -31,8 +31,9 @@ static std::vector<unsigned char> fromB64(const std::string& b64) {
 
 
 EncryptionManager::EncryptionManager() {
-
-
+    if (sodium_init() < 0) {
+        throw std::runtime_error("libsodium initialization failed");
+    }
 }
 
 std::string EncryptionManager::hashMasterPassword (const std::string& plaintext) {
@@ -49,7 +50,9 @@ std::string EncryptionManager::hashMasterPassword (const std::string& plaintext)
 }
 
 bool EncryptionManager::verifyMasterPassword(const std::string& storedHash, const std::string& attempt) {
-    return crypto_pwhash_str_verify(storedHash.c_str(), attempt.c_str(), attempt.size());
+    return crypto_pwhash_str_verify(storedHash.c_str(),
+                                    attempt.c_str(),
+                                    attempt.size()) == 0;
 }
 
 std::string EncryptionManager::generateKdfSalt() {
@@ -165,5 +168,4 @@ std::string EncryptionManager::decryptPasswordEntry(const std::string& blobB64, 
     plaintext.resize(static_cast<size_t>(plaintext_len));
     return plaintext;
 }
-
 

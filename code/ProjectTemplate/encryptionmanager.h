@@ -7,9 +7,6 @@
 
 class EncryptionManager
 {
-private:
-    static std::string toB64(const unsigned char* data, size_t n);
-
 public:
     EncryptionManager();
 
