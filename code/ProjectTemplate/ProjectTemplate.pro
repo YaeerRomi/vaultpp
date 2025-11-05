@@ -4,6 +4,7 @@ CONFIG += c++17
 
 TARGET = ProjectTemplate
 TEMPLATE = app
+<<<<<<< HEAD
 
 macx {
     INCLUDEPATH += /usr/local/include
@@ -13,6 +14,12 @@ macx {
     QMAKE_RPATHDIR += /usr/local/lib
     QMAKE_RPATHDIR += /opt/homebrew/lib
 }
+=======
+CONFIG += console c++17
+CONFIG -= app_bundle
+
+QT += core gui widgets sql
+>>>>>>> feature/database
 
 SOURCES += \
         authenticationmanager.cpp \
