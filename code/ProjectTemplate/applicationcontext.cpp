@@ -6,7 +6,7 @@ ApplicationContext::ApplicationContext(const User& user)
     lockoutSeconds(60)
 {}
 
-const User& ApplicationContext::getCurrentUser() const {return currentUser;}
+std::optional<User> ApplicationContext::getCurrentUser() const {return currentUser;}
 
 void ApplicationContext::setCurrentUser(const User& user) {
     currentUser = user;

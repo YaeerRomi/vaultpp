@@ -13,7 +13,7 @@ public:
     void setCurrentUser(const User& user);
 
     // Getters
-    const User& getCurrentUser() const;
+    std::optional<User> getCurrentUser() const;
 
     int getMaxLoginAttemps() const;
     int getLockoutSeconds() const;
