@@ -15,6 +15,7 @@ macx {
 }
 
 SOURCES += \
+        applicationcontext.cpp \
         authenticationmanager.cpp \
         databasemanager.cpp \
         encryptionmanager.cpp \
@@ -28,6 +29,7 @@ SOURCES += \
         usermanager.cpp
 
 HEADERS += \
+    applicationcontext.h \
     authenticationmanager.h \
     databasemanager.h \
     encryptionmanager.h \
