@@ -1,7 +1,10 @@
 #include "usermanager.h"
 
-#include "DatabaseManager.h"
-#include "EncryptionManager.h"
+#include "databasemanager.h"
+#include "encryptionmanager.h"
+#include "applicationcontext.h"
+
+#include <algorithm>
 
 using namespace std;
 
@@ -125,5 +128,27 @@ void UserManager::setLockoutSeconds(int seconds) {
 }
 
 void UserManager::addItemtoList(Item &newItem){
+    // No current user -> nothing to do
+    if (!m_currentUser) return;
 
+    // Copy current items because getItems() returns const&
+    std::vector<Item> items = m_currentUser->getItems();
+
+    // Find insert position using lower_bound with default (case-sensitive) comparison.
+    // Default std::string compare is lexicographical (ASCII), so 'A' < 'a'.
+    auto cmp = [](const Item &a, const Item &b) {
+        return a.getTitle() < b.getTitle(); // case-sensitive, ASCII ordering
+    };
+
+    auto it = std::lower_bound(items.begin(), items.end(), newItem, cmp);
+    items.insert(it, newItem);
+
+    // Store sorted list back into the in-memory user
+    m_currentUser->setItems(items);
+
+    // Persist the new item via DatabaseManager if available.
+    if (m_db) {
+        // Your DatabaseManager::insertItem returns bool per header; check if you want to handle failures
+        m_db->insertItem(newItem);
+    }
 }

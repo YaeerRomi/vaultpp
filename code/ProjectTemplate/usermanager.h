@@ -3,6 +3,7 @@
 
 #include "user.h"
 #include "item.h"
+#include "applicationcontext.h"
 #include <optional>
 #include <string>
 #include <memory>
@@ -12,7 +13,7 @@ class EncryptionManager;
 
 class UserManager {
 public:
-    UserManager(DatabaseManager* db = nullptr, EncryptionManager* enc = nullptr);
+    UserManager(DatabaseManager* db = nullptr, EncryptionManager* enc = nullptr, ApplicationContext& ctx);
 
     // lifecycle & behaviour
     bool LoadUser(const User &user);
@@ -35,6 +36,7 @@ public:
 private:
     DatabaseManager* m_db{nullptr};
     EncryptionManager* m_enc{nullptr};
+    ApplicationContext& ctx_;
 
     // in-memory current user (kept small)
     std::optional<User> m_currentUser;
