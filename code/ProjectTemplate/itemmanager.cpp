@@ -1,38 +1,46 @@
 #include "itemmanager.h"
 #include "encryptionmanager.h"
-// #include "usermanager.h"
+#include "databasemanager.h"
+#include "usermanager.h"
 #include "user.h"
 
 
-ItemManager::ItemManager(ApplicationContext& ctx)
-    : ctx_(ctx)
+ItemManager::ItemManager(User& cur, DatabaseManager* db, EncryptionManager* enc, UserManager* uMgr)
+    : cur_(cur), db_(db), enc_(enc), uMgr_(uMgr)
 {}
 
 // CRUD Methods
 bool ItemManager::addItem(const Item& item) {
     Item itemToAdd = item;
+    Item itemToPersist = itemToAdd;
 
-    EncryptionManager enc;
     std::string encrypted_pass;
 
     if (item.getTitle().empty()) {
         return false;
     }
-    // Let gui know
 
-    const User& user = ctx_.getCurrentUser();
-    // user.getKey
-    // user.addItem // Should addItem be user manager or user? // Add to item list
+    encrypted_pass = enc_->encryptPasswordEntry(itemToPersist.getPassword(), "123");
+    itemToPersist.setPassword(encrypted_pass);
 
-    encrypted_pass = enc.encryptPasswordEntry(itemToAdd.getPassword(), "123");
-    itemToAdd.setPassword(encrypted_pass);
-    // insertItem(Item) // Persisnt
+    if (db_->insertItem(cur_, itemToPersist)){
+        return uMgr_->addItemtoList(itemToAdd);; // Persisnt
+    }
 
+    return false;
 }
-bool ItemManager::deleteItem(const Item& item);
+bool ItemManager::deleteItem(const Item& item){return false;}
 
 bool ItemManager::editItem(const Item& prevItem, const Item& editedItem) {
 
 }
 
-bool ItemManager::loadItems();
+bool ItemManager::loadItems(){
+    std::vector<Item> items = db_->getItemsForUser(cur_);
+    if (items.empty()) {
+        return false;
+    }
+
+    cur_.setItems(items);
+    return true;
+}
