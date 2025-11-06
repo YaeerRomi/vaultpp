@@ -22,17 +22,21 @@ public:
 
     bool insertUser(User user);
 
+    //bool deleteUser(User user);
+
     std::optional<User> getUser(std::string userID);
 
-    bool insertCredentials(Credential cred);
+    bool insertItem(Item item);
 
-    Credential getCredential();
+    bool deleteItem(Item item);
+
+    Item getItem();
 
     std::vector<std::string> getUsernames();
 
     std::vector<std::string> getAllCredentials();
 
-    std::vector<Credential> searchByTitle();
+    std::vector<Item> searchByTitle();
 
 private:
     QSqlDatabase db_;

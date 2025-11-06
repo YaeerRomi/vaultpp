@@ -9,7 +9,7 @@ macx {
     INCLUDEPATH += /usr/local/include
     INCLUDEPATH += /opt/homebrew/include
 
-    LIBS += -L/usr/local/lib -L/opt/homebrew/lib -lsodium
+    LIBS += -L/usr/local/lib -L/opt/homebrew/lib -lsodium -L/opt/homebrew/opt/libsodium/lib -lsodium
     QMAKE_RPATHDIR += /usr/local/lib
     QMAKE_RPATHDIR += /opt/homebrew/lib
 }

@@ -1,34 +1,22 @@
 #include "user.h"
 
-#include <string>
-
 using namespace std;
 
+User::User(std::string username, std::string masterHash)
+    : m_username(std::move(username)),
+    m_masterHash(std::move(masterHash))
+{}
 
-User::User(std::string username, std::string masterPassword)
-    : username_(std::move(username)),
-    masterHash_(masterPassword) {
-    if (username_.empty()) throw std::invalid_argument("Username cannot be empty");
-    if (masterPassword.empty()) throw std::invalid_argument("Password cannot be empty");
-}
+const std::string& User::getUsername() const { return m_username; }
+const std::string& User::getMasterHash() const { return m_masterHash; }
+const std::string& User::getKey() const { return m_key; }
+int User::getAttempts() const { return m_attempts; }
+bool User::getLocked() const { return m_locked; }
+const std::vector<Item>& User::getItems() const { return m_items; }
 
-bool User::setMasterPassword() {
-
-}
-
-bool User::changeMasterPassword() {
-
-}
-
-void User::timeout() {
-
-}
-
-void User::logout() {
-
-}
-
-
-
-
-
+void User::setUsername(const std::string &u) { m_username = u; }
+void User::setMasterHash(const std::string &h) { m_masterHash = h; }
+void User::setKey(const std::string &k) { m_key = k; }
+void User::setAttempts(int a) { m_attempts = a; }
+void User::setLocked(bool l) { m_locked = l; }
+void User::setItems(const std::vector<Item> &items) { m_items = items; }

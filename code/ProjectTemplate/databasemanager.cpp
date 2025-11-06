@@ -25,7 +25,7 @@ void DatabaseManager::createTables() {
     if(!query.exec(
         "CREATE TABLE IF NOT EXISTS users ("
         "id INTEGER PRIMARY KEY AUTOINCREMENT,"
-        "login_id TEXT UNIQUE NOT NULL,"
+        "username TEXT UNIQUE NOT NULL,"
         "hashed_password TEXT UNIQUE NOT NULL)"
 
             )) {
@@ -56,16 +56,28 @@ bool DatabaseManager::insertUser(User user) {
     query.addBindValue("username");
     query.addBindValue("hashed12345");
 
+    return true;
+
 }
+
+/*
+bool DatabaseManager::deleteUser(User user) {
+    QSqlQuery query;
+
+    query.prepare("DELETE FROM users WHERE username = " user.getUsername());
+
+
+}
+*/
 
 std::optional<User> getUser(std::string userID);
 
-bool insertCredentials(Credential cred);
+bool insertCredentials(Item item);
 
-Credential getCredential();
+Item getItem();
 
 std::vector<std::string> getUsernames();
 
-std::vector<std::string> getAllCredentials();
+std::vector <Item> getAllItem();
 
-std::vector<Credential> searchByTitle();
+std::vector <Item> searchByTitle();

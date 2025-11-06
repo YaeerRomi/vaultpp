@@ -1,30 +1,38 @@
 #ifndef USER_H
 #define USER_H
 
+#include "item.h"
 #include <string>
+#include <vector>
 
-class User
-{
+class User {
 public:
+    User() = default;
+    User(std::string username, std::string masterHash);
 
-    User() = default; // default empty user (needed for containers or loading from file)
-    User(std::string loginId, std::string masterPassword); // creates a user and stores hashed password
+    // getters
+    const std::string& getUsername() const;
+    const std::string& getMasterHash() const;
+    const std::string& getKey() const;
+    int getAttempts() const;
+    bool getLocked() const;
+    const std::vector<Item>& getItems() const;
 
-    bool setMasterPassword();
-
-    bool changeMasterPassword();
-
-    void timeout();
-
-    void logout();
+    // setters
+    void setUsername(const std::string& u);
+    void setMasterHash(const std::string& h);
+    void setKey(const std::string& k);
+    void setAttempts(int a);
+    void setLocked(bool l);
+    void setItems(const std::vector<Item>& items);
 
 private:
-    std::string username_;          // the user's name
-    std::string masterHash_;        // hashed password (never store raw)
-    std::string loginId_;            //
-    int lockoutDuration;
-    int salt;
-
+    std::string m_username;
+    std::string m_masterHash;
+    std::string m_key;
+    int m_attempts{0};
+    bool m_locked{false};
+    std::vector<Item> m_items;
 };
 
 

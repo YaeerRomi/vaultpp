@@ -1,31 +1,129 @@
 #include "usermanager.h"
-#include <User.h>
-#include <Credential.h>
 
-#include <QSqlDatabase>
-#include <QSqlQuery>
-#include <QStandardPaths>
-#include <QDir>
-#include <QDebug>
-#include <vector>
+#include "DatabaseManager.h"
+#include "EncryptionManager.h"
 
+using namespace std;
 
-UserManager::UserManager() {
+// constructor
+UserManager::UserManager(DatabaseManager* db, EncryptionManager* enc)
+    : m_db(db), m_enc(enc)
+{ }
 
+bool UserManager::LoadUser(const User &user) {
+    if (!m_db) {
+        // DB not set
+        return false;
+    }
+
+    // If user already exists, do not create
+    auto existing = m_db->getUser(user.getUsername());
+    if (existing.has_value()) {
+        return false;
+    }
+
+    setCurrentUser(user.getUsername());
+    return m_db->insertUser(user);;
 }
 
-void CreateTables();
+/*
+bool UserManager::DeleteUser(const std::string &username) {
+    if (!m_db) {
+        return false;
+    }
 
-bool InsertUser(User user);
+    // DatabaseManager currently does not expose deleteUser(...) in the header you provided.
+    // Recommended: add the following to DatabaseManager.h/.cpp:
+    //
+    //    bool deleteUser(const std::string &username);
+    //
+    // then implement it with SQL: DELETE FROM users WHERE login_id = ?
+    //
+    // Once implemented, you can do:
+    //    bool ok = m_db->deleteUser(username);
+    //    if (ok && m_currentUser && m_currentUser->getUsername() == username) m_currentUser.reset();
+    //    return ok;
+    //
+    // Until that API exists we cannot delete a user here.
+    return false;
+}
+*/
 
-std::optional<User> GetUser(std::string userID);
+bool UserManager::CreateUser(const std::string &username, const std::string &masterPassword) {
+    if (!m_db || !m_enc) {
+        // both DB and EncryptionManager must be wired to create users
+        return false;
+    }
 
-bool InsertCredentials(Credential cred);
+    // (1) check if user exists via DB. If exists, return false.
+    auto existing = m_db->getUser(username);
+    if (existing.has_value()) return false;
 
-Credential GetCredential();
+    // (2) derive the masterHash using EncryptionManager
+    // This uses your EncryptionManager::hashMasterPassword(...)
+    std::string masterHash = m_enc->hashMasterPassword(masterPassword);
 
-std::vector<std::string> GetUsernames();
+    // (3) construct User and persist via DatabaseManager
+    User u(username, masterHash);
 
-std::vector<std::string> GetAllCredentials();
+    // Persist user. insertUser returns void in your header; we call it and return true.
+    // For better error handling change insertUser to return bool and check it here.
+    setCurrentUser(u.getUsername());
 
-std::vector<Credential> SearchByTitle();
+    return m_db->insertUser(u);;
+}
+
+void UserManager::ComputeUserLockout(const std::string &username) {
+    // If DB is available: load user, increment attempts, mark locked if threshold reached, persist.
+    if (m_db) {
+        auto opt = m_db->getUser(username);
+        if (!opt.has_value()) return;
+
+        User u = *opt; // copy
+        int attempts = u.getAttempts() + 1;
+        u.setAttempts(attempts);
+        if (attempts >= m_maxAttempts) u.setLocked(true);
+
+        // Persist updated user back to DB.
+        // We reuse insertUser and assume it will upsert; if not, add updateUser(...) to DatabaseManager.
+        m_db->insertUser(u);
+        return;
+    }
+
+    // If DB isn't available, update in-memory current user (if it matches).
+    if (m_currentUser && m_currentUser->getUsername() == username) {
+        int attempts = m_currentUser->getAttempts() + 1;
+        m_currentUser->setAttempts(attempts);
+        if (attempts >= m_maxAttempts) m_currentUser->setLocked(true);
+    }
+}
+
+void UserManager::setCurrentUser(const std::string &username) {
+    if (!m_db) {
+        m_currentUser.reset();
+        return;
+    }
+
+    auto opt = m_db->getUser(username);
+    if (opt.has_value()) {
+        m_currentUser = *opt;
+    } else {
+        m_currentUser.reset();
+    }
+}
+
+std::optional<User> UserManager::getCurrentUser() const {
+    return m_currentUser;
+}
+
+void UserManager::setMaxLoginAttempts(int n) {
+    m_maxAttempts = n;
+}
+
+void UserManager::setLockoutSeconds(int seconds) {
+    m_lockoutSeconds = seconds;
+}
+
+void UserManager::addItemtoList(Item &newItem){
+
+}
