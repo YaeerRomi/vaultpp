@@ -16,21 +16,21 @@
 class DatabaseManager
 {
 public:
-    DatabaseManager();
+    explicit DatabaseManager(const QString& path);
+    ~DatabaseManager();
 
-    void createTables();
+    bool init();
 
-    bool insertUser(User user);
+    // User methods
+    bool insertUser(const User& user);
+    std::optional<User> getUser(const std::string& login_id);
+    int getUserId(const std::string& login_id);
+    // bool deleteUser(const std::string& username);
 
-    //bool deleteUser(User user);
-
-    std::optional<User> getUser(std::string userID);
-
-    bool insertItem(Item item);
-
-    bool deleteItem(Item item);
-
-    Item getItem();
+    // Item Methods
+    bool insertItem(const User& user, const Item& item);
+    bool deleteItem(const User& user, const Item& item);
+    std::vector<Item> getItemsForUser(const User& user);
 
     std::vector<std::string> getUsernames();
 
@@ -39,8 +39,12 @@ public:
     std::vector<Item> searchByTitle();
 
 private:
-    QSqlDatabase db_;
-    QString dbPath_;
+    bool open();
+    void close();
+    bool createTables();
+
+    QSqlDatabase m_db;
+    std::string dbPath_;
 
 };
 
