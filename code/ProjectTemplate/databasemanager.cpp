@@ -1,9 +1,19 @@
 #include "databasemanager.h"
+#include <QDir>
 
 
 DatabaseManager::DatabaseManager() : m_db(QSqlDatabase::addDatabase("QSQLITE"))
 {
-    m_db.setDatabaseName(QString::fromStdString("/database/vault.db"));
+    QString path = QDir::currentPath();
+
+    QDir dbDir(path);
+    if (!dbDir.exists("database")) {
+        qWarning() << "Database directory doesn't exist, creating it";
+        dbDir.mkdir("database");
+    }
+
+    m_db.setDatabaseName(path + "/database/vault.db");
+    qWarning() << "Database path set to:" << m_db.databaseName();
 }
 
 DatabaseManager::~DatabaseManager() {
@@ -14,6 +24,10 @@ bool DatabaseManager::open() {
     if (m_db.open()) return true;
     qWarning() << "DatabaseManager::open failed:" << m_db.lastError().text();
     return false;
+}
+
+void DatabaseManager::close() {
+    m_db.close();
 }
 
 bool DatabaseManager::init() {
@@ -37,7 +51,7 @@ bool DatabaseManager::createTables() {
                     "(id INTEGER PRIMARY KEY AUTOINCREMENT, "
                     "user_id INTEGER, title TEXT, "
                     "username TEXT, password TEXT, "
-                    "url TEXT, notes TEXT, "
+                    "url TEXT, note TEXT, "
                     "FOREIGN KEY(user_id) REFERENCES users(id));");
     if(!ok) qWarning() << "Failed to create items table:" << query.lastError().text();
 
@@ -50,14 +64,15 @@ bool DatabaseManager::insertUser(const User& user) {
     if (!open()) return false;
 
     QSqlQuery query;
-    query.prepare("INSERT INTO users (username, hashed_password) VALUES (?, ?)");
+    query.prepare("INSERT INTO users (login_id, hashed_password) VALUES (?, ?)");
 
     query.addBindValue(QString::fromStdString(user.getUsername()));
-    query.addBindValue(QString::fromStdString(user.getMasterHash()));
-    query.addBindValue(user.getAttempts());
+    query.addBindValue(QString::fromStdString(user.getMasterHash().c_str()));
+    //query.addBindValue(user.getAttempts());
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::insertUser failed:" << query.lastError().text();
+        close();
         return false;
     }
     close();
@@ -69,7 +84,7 @@ std::optional<User> DatabaseManager::getUser(const std::string& login_id) {
     if (!open()) return std::nullopt;
 
     QSqlQuery query;
-    query.prepare("SELECT username, hashed_password, attempts FROM users WHERE login_id = ?");
+    query.prepare("SELECT login_id, hashed_password FROM users WHERE login_id = ?");
     query.addBindValue(QString::fromStdString(login_id));
 
     if (!query.exec()) {
@@ -78,12 +93,14 @@ std::optional<User> DatabaseManager::getUser(const std::string& login_id) {
         return std::nullopt;
     }
 
-    User user;
+    std::optional<User> user;
     if (query.next()) {
-        user.setUsername(query.value(1).toString().toStdString());
-        user.setMasterHash(query.value(2).toString().toStdString());
-        user.setAttempts(query.value(3).toInt());
-        user.setLocked(query.value(4).toBool());
+        User tempUser;
+
+        tempUser.setUsername(query.value(0).toString().toStdString());
+        tempUser.setMasterHash(query.value(1).toString().toStdString());
+
+        user = tempUser;
     }
 
     close();
@@ -95,14 +112,22 @@ int DatabaseManager::getUserId(const std::string& login_id) {
 
     QSqlQuery query;
 
-    query.prepare("SELECT id FROM users WHERE username = ?");
+    query.prepare("SELECT id FROM users WHERE login_id = ?");
     query.addBindValue(QString::fromStdString(login_id));
 
-    if (query.next()) {
-        return query.value(1).toInt();
+    if (!query.exec()) {
+        qWarning() << "DatabaseManager::getUserId query failed:" << query.lastError().text();
+        close();
+        return 0;
     }
 
-    return 0;
+    int id = 0;
+    if (query.next()) {
+        id =  query.value(0).toInt();
+    }
+
+    close();
+    return id;
 }
 // bool deleteUser(const std::string& username);
 
@@ -113,6 +138,11 @@ bool DatabaseManager::insertItem(const User& user, const Item& item) {
     QSqlQuery query;
 
     int id = getUserId(user.getUsername());
+    if (id == 0) {
+        qWarning() << "DatabaseManager::insertItem failed: Could not find user_id for" << QString::fromStdString(user.getUsername());
+        close();
+        return false;
+    }
 
     query.prepare("INSERT INTO items (user_id, title, username, password, url, note) "
                   "VALUES (?, ?, ?, ?, ?, ?)");
@@ -125,6 +155,7 @@ bool DatabaseManager::insertItem(const User& user, const Item& item) {
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::insertItem failed:" << query.lastError().text();
+        close();
         return false;
     }
 
@@ -139,9 +170,18 @@ bool DatabaseManager::deleteItem(const User& user, const Item& item) {
     int id = getUserId(user.getUsername());
     std::string title = item.getTitle();
 
-    query.prepare("DELETE FROM items WHERE user_id = ?, title = ?");
+    query.prepare("DELETE FROM items WHERE user_id =  ? AND title = ?");
     query.addBindValue(id);
     query.addBindValue(QString::fromStdString(title));
+
+    if (!query.exec()) {
+        qWarning() << "DatabaseManager::deleteItem failed:" << query.lastError().text();
+        close();
+        return false;
+    }
+
+    close();
+    return true;
 }
 
 std::vector<Item> DatabaseManager::getItemsForUser(const User& user) {
@@ -162,6 +202,7 @@ std::vector<Item> DatabaseManager::getItemsForUser(const User& user) {
     }
 
     while (query.next()) {
+        // Indexes: 0=id, 1=user_id, 2=title, 3=username, 4=password, 5=url, 6=notes
         std::string title = query.value(2).toString().toStdString();
         std::string username = query.value(3).toString().toStdString();
         std::string password = query.value(4).toString().toStdString();
@@ -176,8 +217,17 @@ std::vector<Item> DatabaseManager::getItemsForUser(const User& user) {
     return items;
 }
 
-std::vector<std::string> getUsernames();
+std::vector<std::string> getUsernames() {
+    qWarning() << "DatabaseManager::getUsernames() is not implemented.";
+    return {};
+}
 
-std::vector<std::string> getAllCredentials();
+std::vector<std::string> getAllCredentials() {
+    qWarning() << "DatabaseManager::getAllCredentials() is not implemented.";
+    return {};
+}
 
-std::vector<Item> searchByTitle();
+std::vector<Item> searchByTitle() {
+    qWarning() << "DatabaseManager::searchByTitle() is not implemented.";
+    return {};
+}

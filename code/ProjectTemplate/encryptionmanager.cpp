@@ -3,9 +3,10 @@
 #include <stdexcept>
 #include <vector>
 #include <cstring>
+#include <QDebug>
 
 // Helper Function Base 64 Converters
-static std::string toB64(const unsigned char* data, size_t n) {
+std::string EncryptionManager::toB64(const unsigned char* data, size_t n) {
     std::string out(sodium_base64_ENCODED_LEN(n, sodium_base64_VARIANT_ORIGINAL), '\0');
 
     sodium_bin2base64(out.data(), out.size(), data, n, sodium_base64_VARIANT_ORIGINAL);
@@ -16,7 +17,7 @@ static std::string toB64(const unsigned char* data, size_t n) {
     return out;
 }
 
-static std::vector<unsigned char> fromB64(const std::string& b64) {
+std::vector<unsigned char> EncryptionManager::fromB64(const std::string& b64) {
     std::vector<unsigned char> buf(b64.size());
     size_t real_len = 0;
     if (sodium_base642bin(buf.data(), buf.size(),
@@ -30,10 +31,7 @@ static std::vector<unsigned char> fromB64(const std::string& b64) {
 }
 
 
-EncryptionManager::EncryptionManager() {
-
-
-}
+EncryptionManager::EncryptionManager() {}
 
 std::string EncryptionManager::hashMasterPassword (const std::string& plaintext) {
     char out[crypto_pwhash_STRBYTES];
@@ -49,7 +47,13 @@ std::string EncryptionManager::hashMasterPassword (const std::string& plaintext)
 }
 
 bool EncryptionManager::verifyMasterPassword(const std::string& storedHash, const std::string& attempt) {
-    return crypto_pwhash_str_verify(storedHash.c_str(), attempt.c_str(), attempt.size());
+    qDebug() << "Stored hash:" << QString::fromStdString(storedHash);
+    qDebug() << "Attempt password:" << QString::fromStdString(attempt);
+
+    int result = crypto_pwhash_str_verify(storedHash.c_str(), attempt.c_str(), attempt.size());
+    qDebug() << "Verification result:" << result;
+
+    return result == 0;
 }
 
 std::string EncryptionManager::generateKdfSalt() {

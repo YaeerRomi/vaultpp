@@ -2,13 +2,15 @@
 #define ENCRYPTIONMANAGER_H
 
 #include <string>
-#include <array>
+#include <vector>
+
 
 
 class EncryptionManager
 {
 private:
     static std::string toB64(const unsigned char* data, size_t n);
+    static std::vector<unsigned char> fromB64(const std::string& b64);
 
 public:
     EncryptionManager();

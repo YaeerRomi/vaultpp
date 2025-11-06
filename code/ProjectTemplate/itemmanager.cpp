@@ -24,7 +24,7 @@ bool ItemManager::addItem(const Item& item) {
     itemToPersist.setPassword(encrypted_pass);
 
     if (db_->insertItem(cur_, itemToPersist)){
-        return uMgr_->addItemtoList(itemToAdd);; // Persisnt
+        return uMgr_->addItemtoList(itemToAdd); // Persisnt
     }
 
     return false;

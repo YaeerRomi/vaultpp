@@ -3,6 +3,7 @@
 #include "databasemanager.h"
 #include "encryptionmanager.h"
 #include "user.h"
+#include <iostream>
 
 AuthenticationManager::AuthenticationManager(DatabaseManager* db, EncryptionManager* enc)
     : m_db(db), m_enc(enc)
