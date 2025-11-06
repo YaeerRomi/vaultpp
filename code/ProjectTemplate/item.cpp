@@ -1,34 +1,58 @@
 #include "item.h"
+#include "encryptionmanager.h"
 #include <iostream>
 
 
 using namespace std;
 
 //Constructor
-Item::Item(const string& title, const string& username, const string& password, const string& url, const string& notes)
-    : title(title), username(username), password(password), url(url), notes(notes) {}
+Item::Item(const std::string& title,
+           const std::string& username,
+           const std::string& password,
+           const std::string& url,
+           const std::string& note)
+    : title(title), username(username), password(password), url(url), note(note)
+{}
 
 // Getters
-string Item::getTitle() const {
-    return title;
+std::string Item::getTitle() const {return title;}
+std::string Item::getUsername() const {return username;}
+std::string Item::getPassword() const {return password;}
+std::string Item::getURL() const {return url;}
+std::string Item::getNote()  const {return note;}
+
+// Setters
+bool Item::setTitle(const std::string& newTitle) {
+    if (newTitle.empty()) return false;
+    title = newTitle;
+    return true;
+}
+bool Item::setUsername(const std::string& newUsername) {
+    if (newUsername.empty()) return false;
+    username = newUsername;
+    return true;
+}
+bool Item::setPassword(const std::string& newPassword) {
+    if (newPassword.empty()) return false;
+    password = newPassword; //
+    return true;
+}
+bool Item::setURL(const std::string& newURL) {
+    if (newURL.empty()) return false;
+    url = newURL;
+    return true;
+}
+bool Item::setNote(const std::string& newNote) {
+    if (newNote.empty()) return false;
+    note = newNote;
+    return true;
 }
 
-string Item::getUsername() const {
-    return username;
-}
-
-string Item::getPassword() const {
-    return password;
-}
-
-string Item::getURL() const {
-    return url;
-}
-
-string Item::getNotes() const {
-    return notes;
-}
-
-void Item::display() {
-    std::cout << this->getTitle() << std::endl;
+void Item::display() const {
+    std::cout <<"Title: " << getTitle()
+              <<"Username: " << getUsername()
+              <<"Password: " << getPassword()
+              <<"URL: "     << getURL()
+              <<"Note: "    << getNote()
+              <<        std::endl;
 }
