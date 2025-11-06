@@ -9,25 +9,28 @@
 using namespace std;
 
 // constructor
-UserManager::UserManager(DatabaseManager* db, EncryptionManager* enc)
-    : m_db(db), m_enc(enc)
+UserManager::UserManager(ApplicationContext& ctx, DatabaseManager* db, EncryptionManager* enc)
+    : m_db(db), m_enc(enc), m_ctx(ctx)
 { }
 
+/*
+ * LoadUser:
+ * - Interpret `user.getUsername()` as the key
+ * - Pull the user record from DB and set it into ApplicationContext
+ * - Return true on success, false otherwise
+ */
 bool UserManager::LoadUser(const User &user) {
-    if (!m_db) {
-        // DB not set
-        return false;
-    }
+    if (!m_db) return false;
 
-    // If user already exists, do not create
-    auto existing = m_db->getUser(user.getUsername());
-    if (existing.has_value()) {
-        return false;
-    }
+    // fetch from DB by username
+    auto opt = m_db->getUser(user.getUsername());
+    if (!opt.has_value()) return false;
 
-    setCurrentUser(user.getUsername());
-    return m_db->insertUser(user);;
+    // set the fully-populated user into application context
+    m_ctx.setCurrentUser(*opt);
+    return true;
 }
+
 
 /*
 bool UserManager::DeleteUser(const std::string &username) {
@@ -52,30 +55,44 @@ bool UserManager::DeleteUser(const std::string &username) {
 }
 */
 
+/*
+ * CreateUser:
+ * - Check duplicate
+ * - Derive masterHash via EncryptionManager
+ * - Insert into DB
+ * - Verify insert by re-reading DB and only then set current user
+ */
 bool UserManager::CreateUser(const std::string &username, const std::string &masterPassword) {
-    if (!m_db || !m_enc) {
-        // both DB and EncryptionManager must be wired to create users
+    if (!m_db || !m_enc) return false;
+
+    // (1) check duplicate
+    if (m_db->getUser(username).has_value()) return false;
+
+    // (2) derive / hash master password using EncryptionManager
+    std::string masterHash = m_enc->hashMasterPassword(masterPassword);
+
+    // (3) construct User and persist
+    User u(username, masterHash);
+
+    // Note: DatabaseManager::insertUser currently returns void in your header.
+    // We call it and then verify via getUser. If you later change insertUser to return bool,
+    // you can check that directly instead of re-querying.
+    m_db->insertUser(u);
+
+    // verify insert succeeded by reloading from DB
+    auto opt = m_db->getUser(username);
+    if (!opt.has_value()) {
+        // insertion didn't persist (or DB error)
         return false;
     }
 
-    // (1) check if user exists via DB. If exists, return false.
-    auto existing = m_db->getUser(username);
-    if (existing.has_value()) return false;
-
-    // (2) derive the masterHash using EncryptionManager
-    // This uses your EncryptionManager::hashMasterPassword(...)
-    std::string masterHash = m_enc->hashMasterPassword(masterPassword);
-
-    // (3) construct User and persist via DatabaseManager
-    User u(username, masterHash);
-
-    // Persist user. insertUser returns void in your header; we call it and return true.
-    // For better error handling change insertUser to return bool and check it here.
-    setCurrentUser(u.getUsername());
-
-    return m_db->insertUser(u);;
+    // set current user to the DB record
+    m_ctx.setCurrentUser(*opt);
+    return true;
 }
 
+
+/*
 void UserManager::ComputeUserLockout(const std::string &username) {
     // If DB is available: load user, increment attempts, mark locked if threshold reached, persist.
     if (m_db) {
@@ -101,24 +118,6 @@ void UserManager::ComputeUserLockout(const std::string &username) {
     }
 }
 
-void UserManager::setCurrentUser(const std::string &username) {
-    if (!m_db) {
-        m_currentUser.reset();
-        return;
-    }
-
-    auto opt = m_db->getUser(username);
-    if (opt.has_value()) {
-        m_currentUser = *opt;
-    } else {
-        m_currentUser.reset();
-    }
-}
-
-std::optional<User> UserManager::getCurrentUser() const {
-    return m_currentUser;
-}
-
 void UserManager::setMaxLoginAttempts(int n) {
     m_maxAttempts = n;
 }
@@ -126,29 +125,42 @@ void UserManager::setMaxLoginAttempts(int n) {
 void UserManager::setLockoutSeconds(int seconds) {
     m_lockoutSeconds = seconds;
 }
+*/
 
-void UserManager::addItemtoList(Item &newItem){
-    // No current user -> nothing to do
-    if (!m_currentUser) return;
+/*
+ * addItemtoList:
+ * - Safe: copies optional<User> out of ApplicationContext, modifies the copy, then writes it back.
+ * - Persists the new item first (safer). If DB insert fails, in-memory user is not modified.
+ *
+ */
+void UserManager::addItemtoList(Item &newItem) {
+    // get const-ref to optional
+    const auto &optUser = m_ctx.getCurrentUser();
+    if (!optUser) return; // no current user
 
-    // Copy current items because getItems() returns const&
-    std::vector<Item> items = m_currentUser->getItems();
+    // copy user so we can mutate it
+    User user = *optUser; // copy of stored user
 
-    // Find insert position using lower_bound with default (case-sensitive) comparison.
-    // Default std::string compare is lexicographical (ASCII), so 'A' < 'a'.
+    // Persist item first if DB is available
+    if (m_db) {
+        // Ensure insertItem returns bool in DatabaseManager:
+        if (!m_db->insertItem(newItem)) {
+            // DB insertion failed; do not change in-memory state
+            return;
+        }
+    }
+
+    // Insert into user's item list in case-sensitive ASCII order
+    std::vector<Item> items = user.getItems();
+
     auto cmp = [](const Item &a, const Item &b) {
-        return a.getTitle() < b.getTitle(); // case-sensitive, ASCII ordering
+        return a.getTitle() < b.getTitle();
     };
 
     auto it = std::lower_bound(items.begin(), items.end(), newItem, cmp);
     items.insert(it, newItem);
 
-    // Store sorted list back into the in-memory user
-    m_currentUser->setItems(items);
-
-    // Persist the new item via DatabaseManager if available.
-    if (m_db) {
-        // Your DatabaseManager::insertItem returns bool per header; check if you want to handle failures
-        m_db->insertItem(newItem);
-    }
+    // write back into application context
+    user.setItems(items);
+    m_ctx.setCurrentUser(std::move(user));
 }
