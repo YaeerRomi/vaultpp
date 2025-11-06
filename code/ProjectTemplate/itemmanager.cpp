@@ -1,3 +1,3 @@
 #include "itemmanager.h"
 
-ItemManager::ItemManager() {}
+ItemManager::ItemManager(ApplicationContext& ctx) : ctx(ctx) {}

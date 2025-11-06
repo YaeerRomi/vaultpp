@@ -3,24 +3,28 @@
 
 #include "user.h"
 
-class ApplicationContext
-{
-private:
-    int maxLoginAttempts{3};
-    int lockoutSeconds{60};
-
+class ApplicationContext {
 
 public:
-    User currentUser;
-
     ApplicationContext() = default;
     explicit ApplicationContext(const User& user);
 
-    User getCurrentUser();
+    // Setters
+    void setCurrentUser(const User& user);
+
+    // Getters
+    const User& getCurrentUser() const;
 
     int getMaxLoginAttemps() const;
-
     int getLockoutSeconds() const;
+
+private:
+    User currentUser{};
+    int maxLoginAttempts{3};
+    int lockoutSeconds{60};
+
 };
+
+
 
 #endif // APPLICATIONCONTEXT_H

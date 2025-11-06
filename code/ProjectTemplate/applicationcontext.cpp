@@ -1,13 +1,17 @@
 #include "applicationcontext.h"
 
-ApplicationContext::ApplicationContext(const User& currentUser)
-    : currentUser(currentUser),
+ApplicationContext::ApplicationContext(const User& user)
+    : currentUser(user),
     maxLoginAttempts(3),
     lockoutSeconds(60)
 {}
 
-User ApplicationContext::getCurrentUser() {return currentUser;}
+const User& ApplicationContext::getCurrentUser() const {return currentUser;}
+
+void ApplicationContext::setCurrentUser(const User& user) {
+    currentUser = user;
+}
 
 int ApplicationContext::getMaxLoginAttemps() const {return maxLoginAttempts;}
 
-int ApplicationContext::getLockoutSeconds() const {return maxLoginAttempts;}
+int ApplicationContext::getLockoutSeconds() const {return lockoutSeconds;}

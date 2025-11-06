@@ -2,6 +2,7 @@
 #define ITEMMANAGER_H
 
 #include "user.h"
+#include "applicationcontext.h"
 
 class ItemManager
 {
@@ -9,10 +10,12 @@ private:
     User currentUser;
 
 public:
-    ItemManager(User& currentUser);
+    explicit ItemManager(ApplicationContext& ctx);
 
     // CRUD Methods
-    bool addItem() {}
+    bool addItem();
+    bool deleteItem();
+    bool editItem();
 };
 
 #endif // ITEMMANAGER_H
