@@ -16,7 +16,7 @@
 class DatabaseManager
 {
 public:
-    explicit DatabaseManager(const QString& path);
+    explicit DatabaseManager();
     ~DatabaseManager();
 
     bool init();
@@ -44,8 +44,6 @@ private:
     bool createTables();
 
     QSqlDatabase m_db;
-    std::string dbPath_;
-
 };
 
 #endif // DATABASEMANAGER_H

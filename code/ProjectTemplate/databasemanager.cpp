@@ -1,11 +1,9 @@
 #include "databasemanager.h"
 
 
-DatabaseManager::DatabaseManager(const QString& path)
-    : m_db(QSqlDatabase::addDatabase("QSQLITE"))
+DatabaseManager::DatabaseManager() : m_db(QSqlDatabase::addDatabase("QSQLITE"))
 {
-    // This line is correct as 'path' is already a QString
-    m_db.setDatabaseName(path);
+    m_db.setDatabaseName(QString::fromStdString("/database/vault.db"));
 }
 
 DatabaseManager::~DatabaseManager() {
