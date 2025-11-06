@@ -133,10 +133,10 @@ void UserManager::setLockoutSeconds(int seconds) {
  * - Persists the new item first (safer). If DB insert fails, in-memory user is not modified.
  *
  */
-void UserManager::addItemtoList(Item &newItem) {
+bool UserManager::addItemtoList(Item &newItem) {
     // get const-ref to optional
     const auto &optUser = m_ctx.getCurrentUser();
-    if (!optUser) return; // no current user
+    if (!optUser) return false; // no current user
 
     // copy user so we can mutate it
     User user = *optUser; // copy of stored user
@@ -144,9 +144,9 @@ void UserManager::addItemtoList(Item &newItem) {
     // Persist item first if DB is available
     if (m_db) {
         // Ensure insertItem returns bool in DatabaseManager:
-        if (!m_db->insertItem(newItem)) {
+        if (!m_db->insertItem(user, newItem)) {
             // DB insertion failed; do not change in-memory state
-            return;
+            return false;
         }
     }
 
@@ -163,4 +163,6 @@ void UserManager::addItemtoList(Item &newItem) {
     // write back into application context
     user.setItems(items);
     m_ctx.setCurrentUser(std::move(user));
+
+    return true;
 }

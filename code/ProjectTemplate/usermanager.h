@@ -26,7 +26,7 @@ public:
     //void setMaxLoginAttempts(int n);
     //void setLockoutSeconds(int seconds);
 
-    void addItemtoList(Item &newItem);
+    bool addItemtoList(Item &newItem);
 
 private:
     DatabaseManager* m_db{nullptr};
