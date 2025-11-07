@@ -14,6 +14,8 @@ DatabaseManager::DatabaseManager() : m_db(QSqlDatabase::addDatabase("QSQLITE"))
 
     m_db.setDatabaseName(path + "/database/vault.db");
     qWarning() << "Database path set to:" << m_db.databaseName();
+
+    init();
 }
 
 DatabaseManager::~DatabaseManager() {

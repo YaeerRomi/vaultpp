@@ -70,7 +70,7 @@ void MainWindow::onEntrySelected()
 {
     // reset view-mode reveal when switching selection
     passwordRevealed_ = false;
-    if (showPassBtn_) showPassBtn_->setText("👁");
+    if (showPassBtn_) showPassBtn_->setText("Eye");
 
     QListWidgetItem *it = middleList_->currentItem();
     if (!it) {
@@ -153,10 +153,10 @@ void MainWindow::onToggleShowPassword()
         if (!passwordEdit_) return;
         if (passwordEdit_->echoMode() == QLineEdit::Password) {
             passwordEdit_->setEchoMode(QLineEdit::Normal);
-            showPassBtn_->setText("🙈");
+            showPassBtn_->setText("Monkey");
         } else {
             passwordEdit_->setEchoMode(QLineEdit::Password);
-            showPassBtn_->setText("👁");
+            showPassBtn_->setText("Eye");
         }
     } else {
         // view mode: toggle label between masked and plaintext (not editable)
@@ -166,10 +166,10 @@ void MainWindow::onToggleShowPassword()
         passwordRevealed_ = !passwordRevealed_;
         if (passwordRevealed_) {
             passwordLabel_->setText(password);
-            showPassBtn_->setText("🙈");
+            showPassBtn_->setText("Monkey");
         } else {
             passwordLabel_->setText(QString::fromUtf8("••••••••••"));
-            showPassBtn_->setText("👁");
+            showPassBtn_->setText("Eye");
         }
     }
 }
@@ -263,7 +263,7 @@ void MainWindow::enterEditMode()
 
     // ensure password edit starts masked
     passwordEdit_->setEchoMode(QLineEdit::Password);
-    showPassBtn_->setText("👁");
+    showPassBtn_->setText("Eye");
 
     // make editors visible and animate!
     animateEditTransition(true);
@@ -330,10 +330,10 @@ void MainWindow::exitEditMode(bool saveChanges)
     // in view mode, use passwordRevealed_ to decide showing plaintext or masked
     if (passwordRevealed_) {
         passwordLabel_->setText(password);
-        showPassBtn_->setText("🙈");
+        showPassBtn_->setText("Monkey");
     } else {
         passwordLabel_->setText(QString::fromUtf8("••••••••••"));
-        showPassBtn_->setText("👁");
+        showPassBtn_->setText("eye");
     }
     websiteLabel_->setText(website);
     QString ico = title.left(2).toUpper();
