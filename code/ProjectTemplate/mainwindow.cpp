@@ -1,5 +1,11 @@
 #include "mainwindow.h"
 
+#include "itemmanager.h"
+#include "encryptionmanager.h"
+#include "databasemanager.h"
+#include "usermanager.h"
+#include "applicationcontext.h"
+
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QListWidget>
@@ -18,8 +24,8 @@
 #include <QPropertyAnimation>
 #include <QParallelAnimationGroup>
 
-MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent),
+MainWindow::MainWindow(QWidget *parent, ApplicationContext* ctx, DatabaseManager* db, EncryptionManager* enc, UserManager* uMgr, ItemManager* iMgr)
+    : QMainWindow(parent), ctx_(ctx), db_(db), enc_(enc), uMgr_(uMgr), iMgr_(iMgr),
     sidebarList_(nullptr), middleList_(nullptr),
     iconLabel_(nullptr), titleLabel_(nullptr), metaLabel_(nullptr),
     usernameLabel_(nullptr), passwordLabel_(nullptr), websiteLabel_(nullptr),
@@ -32,7 +38,6 @@ MainWindow::MainWindow(QWidget *parent)
 {
     setupUi();
     applyStyle();
-    resize(1250, 700);
 
     // Example placeholder entries (remove if you will populate externally)
     addEntry("Site A", "<username>", "<website>", "<password>");
@@ -480,14 +485,14 @@ void MainWindow::setupUi()
     avatar->setObjectName("avatar");
     sbLayout->addWidget(avatar, 0, Qt::AlignLeft);
 
-    QLabel *title = new QLabel("Jaeger Family", sidebar);
+    QLabel *title = new QLabel(QString::fromStdString(ctx_->getCurrentUser()->getUsername()), sidebar);
     title->setObjectName("sidebarTitle");
     sbLayout->addWidget(title);
 
     sidebarList_ = new QListWidget(sidebar);
     sidebarList_->setObjectName("sidebarList");
     sidebarList_->setSpacing(4);
-    sidebarList_->addItems({"Profile", "All Items", "Favorites", "Watchtower", "Developer", "Archive", "Recently Deleted"});
+    sidebarList_->addItems({"Profile", "All Items", "Favorites"});
     sidebarList_->setCurrentRow(1);
     sbLayout->addWidget(sidebarList_);
     sbLayout->addStretch();

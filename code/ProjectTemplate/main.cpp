@@ -14,7 +14,9 @@
 #include "applicationcontext.h"
 #include "authenticationmanager.h"
 #include "usermanager.h"
+#include "itemmanager.h"
 #include "user.h"
+#include "item.h"
 
 int main(int argc, char **argv) {
     //QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
@@ -25,16 +27,38 @@ int main(int argc, char **argv) {
         return 1;
     }
 
+    ApplicationContext ctx;
+    DatabaseManager db;
+    EncryptionManager enc;
+    AuthenticationManager auth(&db, &enc);
+    UserManager uMgr(ctx, &db, &enc);
+
+
+    LoginDialog login(nullptr, &ctx, &auth, &uMgr);
+
+    if (login.exec() != QDialog::Accepted) {
+        return 0; // user canceled or failed → quit
+    }
+
+    User cur = ctx.getCurrentUser().value();
+
+    ItemManager iMgr(cur, &db, &enc, &uMgr);
+
+    // Launch Main Window
+    MainWindow w(nullptr, &ctx, &db, &enc, &uMgr, &iMgr);  // add this ctor if needed
+    w.show();
+
+    return app.exec();
+
+    /*
     //Create Managers
     std::cout << "--- Initializing Managers ---" << std::endl;
 
     //Create Managers
-    DatabaseManager db;
-    EncryptionManager enc;
-    ApplicationContext ctx;
 
-    AuthenticationManager auth(&db, &enc);
-    UserManager uMgr(ctx, &db, &enc);
+
+
+
 
     std::cout << "Managers created." << std::endl;
 
@@ -103,4 +127,5 @@ int main(int argc, char **argv) {
     // We don't need app.exec() unless we have an event loop.
     // We return 0 to indicate the console app ran successfully.
     return 0;
+*/
 }

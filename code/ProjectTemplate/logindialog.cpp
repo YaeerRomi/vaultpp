@@ -1,4 +1,9 @@
 #include "logindialog.h"
+#include "applicationcontext.h"
+#include "authenticationmanager.h"
+#include "usermanager.h"
+#include "user.h"
+
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -7,16 +12,8 @@
 #include <QHBoxLayout>
 #include <QMessageBox>
 
-LoginDialog::LoginDialog(QWidget* parent)
-    : QDialog(parent),
-    titleLabel_(nullptr),
-    usernameEdit_(nullptr),
-    passwordEdit_(nullptr),
-    confirmPasswordEdit_(nullptr),
-    showPasswordCheck_(nullptr),
-    submitButton_(nullptr),
-    toggleModeButton_(nullptr),
-    signupMode_(false)
+LoginDialog::LoginDialog(QWidget* parent, ApplicationContext* ctx, AuthenticationManager* auth, UserManager* uMgr)
+    : QDialog(parent), ctx_(ctx), auth_(auth), uMgr_(uMgr)
 {
     setupUi();
     setWindowTitle("ENCRYP — Login / Signup");
@@ -37,7 +34,7 @@ bool LoginDialog::isSignupMode() const {
 
 void LoginDialog::setupUi() {
     QVBoxLayout* main = new QVBoxLayout(this);
-    titleLabel_ = new QLabel("Welcome to Vault", this);
+    titleLabel_ = new QLabel("Welcome to ENCRYP", this);
     titleLabel_->setStyleSheet("font-size:18px;font-weight:600;color:#2B5D6B;");
     main->addWidget(titleLabel_, 0, Qt::AlignHCenter);
 
@@ -52,7 +49,7 @@ void LoginDialog::setupUi() {
 
     confirmPasswordEdit_ = new QLineEdit(this);
     confirmPasswordEdit_->setStyleSheet("color:#000000");
-    confirmPasswordEdit_->setPlaceholderText("Confirm Password (signup)");
+    confirmPasswordEdit_->setPlaceholderText("Confirm Password");
     confirmPasswordEdit_->setEchoMode(QLineEdit::Password);
 
     showPasswordCheck_ = new QCheckBox("Show password", this);
@@ -108,32 +105,44 @@ void LoginDialog::onShowPasswordToggled(bool checked) {
 }
 
 void LoginDialog::onSubmit() {
-    const QString user = usernameEdit_->text().trimmed();
-    const QString pass = passwordEdit_->text();
-    const QString pass2 = confirmPasswordEdit_->text();
+    if (!ctx_) {
+        QMessageBox::critical(this, "Internal Error", "No application context available.");
+        return;
+    }
 
-    if (user.isEmpty() || pass.isEmpty()) {
-        QMessageBox::warning(this, "Missing fields", "Please provide both username and password.");
+    const QString uname = username();
+    const QString pwd = password();
+
+    if (uname.isEmpty() || pwd.isEmpty()) {
+        QMessageBox::warning(this, "Missing Fields", "Please enter both username and password.");
         return;
     }
 
     if (signupMode_) {
-        if (pass != pass2) {
-            QMessageBox::warning(this, "Password mismatch", "Passwords do not match. Please retype.");
-            passwordEdit_->clear();
-            confirmPasswordEdit_->clear();
-            // registerUser()
+        if (!confirmPasswordEdit_->text().isEmpty() &&
+            pwd != confirmPasswordEdit_->text()) {
+            QMessageBox::warning(this, "Password Mismatch", "Passwords do not match.");
             return;
         }
-        // emit signup signal for external handler (DB/Encryption)
-        emit signupRequested(user, pass);
-        accept(); // close dialog as success
-    } else {
-        // emit login signal for external authentication handler
-        emit loginRequested(user, pass);
-        // if verifyLogin {createUser}
-        //
 
-        accept(); // close dialog (AuthenticationManager should check credentials)
+        if (!uMgr_->CreateUser(uname.toStdString(), pwd.toStdString())) {
+            QMessageBox::warning(this, "Signup failed", "User may already exist.");
+            return;
+        }
+
+        QMessageBox::information(this, "Signup Success", "Account created. Please log in.");
+        signupMode_ = false;
+        updateUiForMode();
+        passwordEdit_->clear();
+        confirmPasswordEdit_->clear();
+    } else {
+        // Login
+        bool ok = auth_->isValidLogin(uname.toStdString(), pwd.toStdString());
+        if (!ok) {
+            QMessageBox::warning(this, "Login Failed", "Invalid Credentials.");
+            return;
+        }
+
+        accept();
     }
 }
