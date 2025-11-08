@@ -18,7 +18,7 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr, ApplicationContext* ctx = nullptr, VaultController* controller = nullptr);
 
-    // Programmatic API
+    //Programmatic API
     void addEntry(const QString &title,
                   const QString &username = QString(),
                   const QString &website  = QString(),
@@ -37,9 +37,9 @@ private slots:
     void onToggleShowPassword();
 
     // delete related slots
-    void onDeleteClicked();            // initial trash press -> show inline confirmation
-    void onConfirmDeleteClicked();     // user confirms delete inline
-    void onCancelDeleteClicked();      // user cancels the inline deletion confirm
+    void onDeleteClicked();
+    void onConfirmDeleteClicked();
+    void onCancelDeleteClicked();
 
 private:
     void setupUi();
@@ -47,7 +47,7 @@ private:
     bool inEditMode() const { return editing_; }
     void enterEditMode();
     void exitEditMode(bool saveChanges);
-    void animateEditTransition(bool showEditors); // helper for fade animations
+    void animateEditTransition(bool showEditors);
 
     ApplicationContext* ctx_{nullptr};
     VaultController* controller_{nullptr};
@@ -64,7 +64,7 @@ private:
     QListWidget *sidebarList_;
     QListWidget *middleList_;
 
-    // Labels (view mode)
+    // Labels
     QLabel *iconLabel_;
     QLabel *titleLabel_;
     QLabel *metaLabel_;
@@ -72,7 +72,7 @@ private:
     QLabel *passwordLabel_;
     QLabel *websiteLabel_;
 
-    // Editors (edit mode)
+    // Editors
     QLineEdit *titleEdit_;
     QLineEdit *usernameEdit_;
     QLineEdit *passwordEdit_;
@@ -89,12 +89,12 @@ private:
     QPushButton *showPassBtn_;
     QPushButton *deleteBtn_;
 
-    // Inline delete confirmation buttons (replace Save/Cancel during confirm)
+    // Delete confirmation buttons
     QPushButton *confirmDeleteBtn_;
     QPushButton *cancelDeleteBtn_;
 
     bool editing_;
-    bool passwordRevealed_; // view-mode: whether the password label is showing plaintext
+    bool passwordRevealed_;
 };
 
 #endif // MAINWINDOW_H

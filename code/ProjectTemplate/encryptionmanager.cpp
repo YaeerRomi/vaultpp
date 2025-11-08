@@ -67,7 +67,7 @@ bool EncryptionManager::verifyMasterPassword(const std::string& storedHash, cons
 }
 
 std::string EncryptionManager::generateKdfSalt() {
-    unsigned char salt[crypto_pwhash_SALTBYTES]; // 16 bytes
+    unsigned char salt[crypto_pwhash_SALTBYTES];
     randombytes_buf(salt, sizeof(salt));
     return toB64(salt, sizeof(salt));
 }
@@ -80,7 +80,7 @@ std::string EncryptionManager::deriveKeyFromMasterPasswordB64(
     if (salt.size() != crypto_pwhash_SALTBYTES)
         throw std::invalid_argument("KDF salt must be crypto_pwhash_SALTBYTES");
 
-    std::array<unsigned char, 32> key{}; // AES-256 size
+    std::array<unsigned char, 32> key{};
     if (crypto_pwhash(key.data(), key.size(),
                       password.c_str(), password.size(),
                       salt.data(),
@@ -95,7 +95,7 @@ std::string EncryptionManager::deriveKeyFromMasterPasswordB64(
 
 std::string EncryptionManager::encryptPasswordEntry(const std::string& plaintext, const std::string& keyB64) {
 
-    // Decode key (32 bytes)
+    // Decode key
     auto key = fromB64(keyB64);
     if (key.size() != crypto_aead_xchacha20poly1305_ietf_KEYBYTES) {
         throw std::invalid_argument("encryptPasswordEntry: bad key size");
@@ -147,8 +147,8 @@ std::string EncryptionManager::decryptPasswordEntry(const std::string& blobB64, 
 
     auto blob = fromB64(blobB64);
 
-    const size_t NONCE_LEN = crypto_aead_xchacha20poly1305_ietf_NPUBBYTES; // 24 bytes
-    const size_t MAC_LEN   = crypto_aead_xchacha20poly1305_ietf_ABYTES;    // 16 bytes
+    const size_t NONCE_LEN = crypto_aead_xchacha20poly1305_ietf_NPUBBYTES;
+    const size_t MAC_LEN   = crypto_aead_xchacha20poly1305_ietf_ABYTES;
 
     if (blob.size() < NONCE_LEN + MAC_LEN) {
         throw std::invalid_argument("decryptPasswordEntry: blob too small");
