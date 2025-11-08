@@ -20,6 +20,14 @@ public:
     //bool DeleteUser(const std::string &username);
     bool CreateUser(const std::string &username, const std::string &masterPassword);
 
+    void addItemToUser(const Item &item);
+    void updateItemInUser(const Item &item);
+
+    // void removeItemFromUser(int itemId);
+
+
+
+
     //void ComputeUserLockout(const std::string &username);
 
     //small config

@@ -8,11 +8,12 @@
 class User {
 public:
     User() = default;
-    User(std::string username, std::string masterHash);
+    User(std::string username, std::string masterHash, std::string salt);
 
     // getters
     const std::string& getUsername() const;
     const std::string& getMasterHash() const;
+    const std::string& getKdfSalt() const;
     const std::string& getKey() const;
     int getAttempts() const;
     bool getLocked() const;
@@ -21,6 +22,7 @@ public:
     // setters
     void setUsername(const std::string& u);
     void setMasterHash(const std::string& h);
+    void setKdfSalt(const std::string& s);
     void setKey(const std::string& k);
     void setAttempts(int a);
     void setLocked(bool l);
@@ -29,6 +31,7 @@ public:
 private:
     std::string m_username;
     std::string m_masterHash;
+    std::string m_kdfSalt;
     std::string m_key;
     int m_attempts{0};
     bool m_locked{false};

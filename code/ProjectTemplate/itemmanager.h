@@ -14,9 +14,9 @@ public:
     explicit ItemManager(User& cur, DatabaseManager* db = nullptr, EncryptionManager* enc = nullptr, UserManager* uMgr = nullptr);
 
     // CRUD Methods
-    bool addItem(const Item& item);
+    int addItem(const Item& item);
     bool deleteItem(const Item& item);
-    bool editItem(const Item& prevItem, const Item& editedItem);
+    bool updateItem(const Item& item);
     bool loadItems();
 
 private:

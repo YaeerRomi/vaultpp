@@ -6,6 +6,7 @@
 
 class Item {
 private:
+    int id_ = -1;
     std::string title;
     std::string username;
     std::string password;
@@ -13,13 +14,16 @@ private:
     std::string note;
 
 public:
-    Item(const std::string& title,
+    Item() = default;
+    Item(int id,
+         const std::string& title,
          const std::string& username,
          const std::string& password,
          const std::string& url,
          const std::string& note);
 
     // Getters
+    int getId() const;
     std::string getTitle() const;
     std::string getPassword() const;
     std::string getUsername() const;
@@ -27,6 +31,7 @@ public:
     std::string getNote() const;
 
     // Setters
+    bool setId(int id);
     bool setTitle(const std::string& newTitle);
     bool setUsername(const std::string& newUsername);
     bool setPassword(const std::string& newPassword);

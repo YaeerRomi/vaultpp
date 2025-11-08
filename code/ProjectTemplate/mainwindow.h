@@ -26,7 +26,8 @@ public:
     void addEntry(const QString &title,
                   const QString &username = QString(),
                   const QString &website  = QString(),
-                  const QString &password = QString());
+                  const QString &password = QString(),
+                  int itemId = -1);
 
     void selectEntry(int index);
 
@@ -62,7 +63,8 @@ private:
         TitleRole    = Qt::UserRole + 1,
         UsernameRole = Qt::UserRole + 2,
         WebsiteRole  = Qt::UserRole + 3,
-        PasswordRole = Qt::UserRole + 4
+        PasswordRole = Qt::UserRole + 4,
+        ItemIdRole = Qt::UserRole + 5
     };
 
     // UI pointers

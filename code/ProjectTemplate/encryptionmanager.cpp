@@ -31,7 +31,17 @@ std::vector<unsigned char> EncryptionManager::fromB64(const std::string& b64) {
 }
 
 
-EncryptionManager::EncryptionManager() {}
+EncryptionManager::EncryptionManager() {
+    if (sodium_init() < 0) {
+        // sodium_init returns -1 on failure; throwing is fine for fatal init problems
+        throw std::runtime_error("libsodium initialization failed");
+    }
+}
+
+EncryptionManager& EncryptionManager::getInstance() {
+    static EncryptionManager inst;
+    return inst;
+}
 
 std::string EncryptionManager::hashMasterPassword (const std::string& plaintext) {
     char out[crypto_pwhash_STRBYTES];

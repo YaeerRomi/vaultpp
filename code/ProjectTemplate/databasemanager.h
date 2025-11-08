@@ -28,7 +28,8 @@ public:
     // bool deleteUser(const std::string& username);
 
     // Item Methods
-    bool insertItem(const User& user, const Item& item);
+    int insertItem(const User& user, const Item& item);
+    bool updateItemById(int id, const Item &item);
     bool deleteItem(const User& user, const Item& item);
     std::vector<Item> getItemsForUser(const User& user);
 

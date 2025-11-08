@@ -6,15 +6,17 @@
 using namespace std;
 
 //Constructor
-Item::Item(const std::string& title,
-           const std::string& username,
-           const std::string& password,
-           const std::string& url,
-           const std::string& note)
-    : title(title), username(username), password(password), url(url), note(note)
+Item::Item( const int id,
+            const std::string& title,
+            const std::string& username,
+            const std::string& password,
+            const std::string& url,
+            const std::string& note)
+    : id_(id), title(title), username(username), password(password), url(url), note(note)
 {}
 
 // Getters
+int Item::getId() const {return id_;}
 std::string Item::getTitle() const {return title;}
 std::string Item::getUsername() const {return username;}
 std::string Item::getPassword() const {return password;}
@@ -22,6 +24,11 @@ std::string Item::getURL() const {return url;}
 std::string Item::getNote()  const {return note;}
 
 // Setters
+bool Item::setId(int newId) {
+    if (!newId) return false;
+    id_ = newId;
+    return true;
+}
 bool Item::setTitle(const std::string& newTitle) {
     if (newTitle.empty()) return false;
     title = newTitle;

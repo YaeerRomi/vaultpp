@@ -5,6 +5,7 @@
 #include "applicationcontext.h"
 
 #include <algorithm>
+#include <iostream>
 
 using namespace std;
 
@@ -25,6 +26,8 @@ bool UserManager::LoadUser(const User &user) {
     // fetch from DB by username
     auto opt = m_db->getUser(user.getUsername());
     if (!opt.has_value()) return false;
+    std::string masterHash = opt->getMasterHash();
+    opt->setKey(m_enc->deriveKeyFromMasterPasswordB64(masterHash, opt->getKdfSalt()));
 
     // set the fully-populated user into application context
     m_ctx.setCurrentUser(*opt);
@@ -72,7 +75,11 @@ bool UserManager::CreateUser(const std::string &username, const std::string &mas
     std::string masterHash = m_enc->hashMasterPassword(masterPassword);
 
     // (3) construct User and persist
-    User u(username, masterHash);
+    User u(username, masterHash, m_enc->generateKdfSalt());
+
+
+    u.setKey(m_enc->deriveKeyFromMasterPasswordB64(masterHash, u.getKdfSalt()));
+    std::cout << "Key: "<< u.getKey() << std::endl;
 
     // Note: DatabaseManager::insertUser currently returns void in your header.
     // We call it and then verify via getUser. If you later change insertUser to return bool,
@@ -133,6 +140,43 @@ void UserManager::setLockoutSeconds(int seconds) {
  * - Persists the new item first (safer). If DB insert fails, in-memory user is not modified.
  *
  */
+
+
+void UserManager::addItemToUser(const Item &item) {
+    auto opt = m_ctx.getCurrentUser();
+    if (!opt) return;
+
+    User user = *opt;
+    std::vector<Item> items = user.getItems();
+    auto cmp = [](const Item &a, const Item &b) {
+        return a.getTitle() < b.getTitle();
+    };
+
+    auto it = std::lower_bound(items.begin(), items.end(), item, cmp);
+    items.insert(it, item);
+    user.setItems(items);
+    m_ctx.setCurrentUser(std::move(user));
+
+}
+
+void UserManager::updateItemInUser(const Item &item) {
+    auto opt = m_ctx.getCurrentUser();
+    if (!opt) return;
+
+    User user = *opt;
+    std::vector<Item> items = user.getItems();
+    for (auto &it :items) {
+        if (it.getId() == item.getId()) {
+            it = item;
+            break;
+        }
+    }
+
+    user.setItems(items);
+    m_ctx.setCurrentUser(std::move(user));
+}
+
+
 bool UserManager::addItemtoList(Item &newItem) {
     // get const-ref to optional
     const auto &optUser = m_ctx.getCurrentUser();
@@ -143,11 +187,9 @@ bool UserManager::addItemtoList(Item &newItem) {
 
     // Persist item first if DB is available
     if (m_db) {
-        // Ensure insertItem returns bool in DatabaseManager:
-        if (!m_db->insertItem(user, newItem)) {
-            // DB insertion failed; do not change in-memory state
-            return false;
-        }
+        int createdId = m_db->insertItem(user, newItem);
+        if (createdId == 0) return false;
+        newItem.setId(createdId); // set id on item
     }
 
     // Insert into user's item list in case-sensitive ASCII order

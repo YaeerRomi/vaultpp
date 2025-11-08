@@ -3,7 +3,10 @@
 #include <QFile>
 #include <iostream>
 #include <QMessageBox>
+#include <QDebug>
 #include <sodium.h>
+#include <exception>
+#include <cstdlib>
 
 #include "mainwindow.h"
 #include "logindialog.h"
@@ -22,6 +25,22 @@ int main(int argc, char **argv) {
     //QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
     QApplication app(argc, argv);
 
+    std::set_terminate([](){
+        qCritical() << "std::terminate invoked";
+        if (auto ex = std::current_exception()) {
+            try {
+                std::rethrow_exception(ex);
+            } catch (const std::exception &e) {
+                qCritical() << "Uncaught exception:" << e.what();
+            } catch (...) {
+                qCritical() << "Uncaught non-std exception";
+            }
+        } else {
+            qCritical() << "No current exception";
+        }
+        std::abort();
+    });
+
     if (sodium_init() < 0) {
         std::cout << "CRITICAL: Failed to initialize libsodium. Exiting." << std::endl;
         return 1;
@@ -29,7 +48,7 @@ int main(int argc, char **argv) {
 
     ApplicationContext ctx;
     DatabaseManager db;
-    EncryptionManager enc;
+    auto &enc = EncryptionManager::getInstance();
     AuthenticationManager auth(&db, &enc);
     UserManager uMgr(ctx, &db, &enc);
 
@@ -37,15 +56,27 @@ int main(int argc, char **argv) {
     LoginDialog login(nullptr, &ctx, &auth, &uMgr);
 
     if (login.exec() != QDialog::Accepted) {
-        return 0; // user canceled or failed → quit
+        return 0;
     }
 
     User cur = ctx.getCurrentUser().value();
 
+    std::cout << "Master Hash: "<< cur.getMasterHash() <<std::endl;
+    std::cout << "Salt: "<< cur.getKdfSalt() <<std::endl;
+
+    std::string key = enc.deriveKeyFromMasterPasswordB64(cur.getMasterHash(), cur.getKdfSalt());
+
+    cur.setKey(key);
+
     ItemManager iMgr(cur, &db, &enc, &uMgr);
+    if (!iMgr.loadItems()) {
+        qWarning() << "Failed to load items for user" << QString::fromStdString(cur.getUsername());
+    } else {
+        ctx.setCurrentUser(cur);
+    }
 
     // Launch Main Window
-    MainWindow w(nullptr, &ctx, &db, &enc, &uMgr, &iMgr);  // add this ctor if needed
+    MainWindow w(nullptr, &ctx, &db, &enc, &uMgr, &iMgr);
     w.show();
 
     return app.exec();
@@ -56,10 +87,6 @@ int main(int argc, char **argv) {
     std::cout << "--- Initializing Managers ---" << std::endl;
 
     //Create Managers
-
-
-
-
 
     std::cout << "Managers created." << std::endl;
 

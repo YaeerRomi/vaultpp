@@ -143,6 +143,13 @@ void LoginDialog::onSubmit() {
             return;
         }
 
+        User loginUser;
+        loginUser.setUsername(uname.toStdString());
+        if (!uMgr_ || !uMgr_->LoadUser(loginUser)) {
+            QMessageBox::critical(this, "Login Failed", "Could not load user profile.");
+            return;
+        }
+
         accept();
     }
 }

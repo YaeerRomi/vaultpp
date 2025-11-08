@@ -5,6 +5,7 @@
 #include "databasemanager.h"
 #include "usermanager.h"
 #include "applicationcontext.h"
+#include "item.h"
 
 #include <QHBoxLayout>
 #include <QVBoxLayout>
@@ -23,6 +24,10 @@
 #include <QGraphicsOpacityEffect>
 #include <QPropertyAnimation>
 #include <QParallelAnimationGroup>
+#include <QDebug>
+#include <vector>
+#include <iterator>
+#include <exception>
 
 MainWindow::MainWindow(QWidget *parent, ApplicationContext* ctx, DatabaseManager* db, EncryptionManager* enc, UserManager* uMgr, ItemManager* iMgr)
     : QMainWindow(parent), ctx_(ctx), db_(db), enc_(enc), uMgr_(uMgr), iMgr_(iMgr),
@@ -39,10 +44,21 @@ MainWindow::MainWindow(QWidget *parent, ApplicationContext* ctx, DatabaseManager
     setupUi();
     applyStyle();
 
-    // Example placeholder entries (remove if you will populate externally)
-    addEntry("Site A", "<username>", "<website>", "<password>");
-    addEntry("Site B", "<username>", "<website>", "<password>");
-    addEntry("Site C", "<username>", "<website>", "<password>");
+    if (auto optUser = ctx_->getCurrentUser()) {
+        const auto &items = optUser->getItems();
+
+        for (const auto &item : items) {
+            addEntry(QString::fromStdString(item.getTitle()),
+                      QString::fromStdString(item.getUsername()),
+                      QString::fromStdString(item.getURL()),
+                      QString::fromStdString(item.getPassword()));
+        }
+    }
+
+
+    //addEntry("Site A", "<username>", "<website>", "<password>");
+    //addEntry("Site B", "<username>", "<website>", "<password>");
+    //addEntry("Site C", "<username>", "<website>", "<password>");
 
     if (middleList_->count() > 0) middleList_->setCurrentRow(0);
     onEntrySelected();
@@ -51,13 +67,15 @@ MainWindow::MainWindow(QWidget *parent, ApplicationContext* ctx, DatabaseManager
 void MainWindow::addEntry(const QString &title,
                           const QString &username,
                           const QString &website,
-                          const QString &password)
+                          const QString &password,
+                          int itemId)
 {
     QListWidgetItem *it = new QListWidgetItem(title);
     it->setData(TitleRole, title);
     it->setData(UsernameRole, username);
     it->setData(WebsiteRole, website);
     it->setData(PasswordRole, password);
+    it->setData(ItemIdRole, itemId);
     middleList_->addItem(it);
 }
 
@@ -68,6 +86,7 @@ void MainWindow::selectEntry(int index)
 
 void MainWindow::onEntrySelected()
 {
+    qDebug() << "MainWindow::onEntrySelected invoked";
     // reset view-mode reveal when switching selection
     passwordRevealed_ = false;
     if (showPassBtn_) showPassBtn_->setText("Eye");
@@ -86,6 +105,7 @@ void MainWindow::onEntrySelected()
         deleteBtn_->setVisible(false);
         confirmDeleteBtn_->setVisible(false);
         cancelDeleteBtn_->setVisible(false);
+        qDebug() << "MainWindow::onEntrySelected - no item selected";
         return;
     }
 
@@ -118,11 +138,11 @@ void MainWindow::onEntrySelected()
     deleteBtn_->setVisible(false);
     confirmDeleteBtn_->setVisible(false);
     cancelDeleteBtn_->setVisible(false);
+    qDebug() << "MainWindow::onEntrySelected completed for title" << title;
 }
 
 void MainWindow::onNewItemClicked()
 {
-    // create placeholder and immediately edit
     addEntry("<untitled>", "", "", "");
     selectEntry(middleList_->count() - 1);
     enterEditMode();
@@ -254,8 +274,7 @@ void MainWindow::enterEditMode()
     QString website  = it->data(WebsiteRole).toString();
     QString password = it->data(PasswordRole).toString();
 
-    if (title.isEmpty()) title = it->text();
-    // editors accept empty strings
+    titleEdit_->setText(title.isEmpty() ? it->text() : title);
     titleEdit_->setText(title);
     usernameEdit_->setText(username);
     websiteEdit_->setText(website);
@@ -296,51 +315,83 @@ void MainWindow::exitEditMode(bool saveChanges)
     }
 
     if (saveChanges) {
-        QString title = titleEdit_->text().trimmed();
-        if (title.isEmpty()) {
+        // read editors into unique local names
+        const QString newTitle    = titleEdit_->text().trimmed();
+        if (newTitle.isEmpty()) {
             QMessageBox::warning(this, "Invalid title", "Title cannot be empty.");
             titleEdit_->setFocus();
             return; // keep editing
         }
-        QString username = usernameEdit_->text();
-        QString website  = websiteEdit_->text();
-        QString password = passwordEdit_->text();
+        const QString newUsername = usernameEdit_->text();
+        const QString newWebsite  = websiteEdit_->text();
+        const QString newPassword = passwordEdit_->text();
 
-        // persist to item
-        it->setText(title);
-        it->setData(TitleRole, title);
-        it->setData(UsernameRole, username);
-        it->setData(WebsiteRole, website);
-        it->setData(PasswordRole, password);
-    }
+        qDebug() << "MainWindow::exitEditMode save requested"
+                 << "title:" << newTitle
+                 << "username:" << newUsername
+                 << "website:" << newWebsite
+                 << "password length:" << newPassword.size();
 
-    // after saving (or cancel), update labels with possibly-updated data
-    QString title    = it->data(TitleRole).toString();
-    QString username = it->data(UsernameRole).toString();
-    QString website  = it->data(WebsiteRole).toString();
-    QString password = it->data(PasswordRole).toString();
+        // build Item (plaintext)
+        Item item;
+        item.setTitle(newTitle.toStdString());
+        item.setUsername(newUsername.toStdString());
+        item.setURL(newWebsite.toStdString());
+        item.setPassword(newPassword.toStdString());
 
-    if (title.isEmpty()) title = it->text();
-    if (username.isEmpty()) username = QStringLiteral("<username>");
-    if (website.isEmpty()) website = QStringLiteral("<website>");
-    if (password.isEmpty()) password = QStringLiteral("<password>");
+        // read item id from the widget (if present)
+        QVariant v = it->data(ItemIdRole);
+        bool ok = false;
+        int id = v.toInt(&ok);
+        if (!ok) id = -1;
 
-    titleLabel_->setText(title);
-    usernameLabel_->setText(username);
-    // in view mode, use passwordRevealed_ to decide showing plaintext or masked
-    if (passwordRevealed_) {
-        passwordLabel_->setText(password);
-        showPassBtn_->setText("Monkey");
-    } else {
-        passwordLabel_->setText(QString::fromUtf8("••••••••••"));
-        showPassBtn_->setText("eye");
-    }
-    websiteLabel_->setText(website);
-    QString ico = title.left(2).toUpper();
-    if (ico.isEmpty()) ico = QStringLiteral("—");
-    iconLabel_->setText(ico);
+        try {
+            if (id > 0) {
+                qDebug() << "MainWindow::exitEditMode updating existing item id" << id;
+                // existing -> update
+                item.setId(id);
+                if (!iMgr_->updateItem(item)) {
+                    QMessageBox::warning(this, "Save failed", "Failed to update item in database.");
+                    return; // keep editing
+                }
+                qDebug() << "MainWindow::exitEditMode update succeeded for id" << id;
+            } else {
+                qDebug() << "MainWindow::exitEditMode creating new item";
+                // new -> add (addItem now returns created id)
+                const int newId = iMgr_->addItem(item);
+                qDebug() << "MainWindow::exitEditMode addItem returned" << newId;
+                if (newId <= 0) {
+                    QMessageBox::warning(this, "Save failed", "Failed to add new item to database.");
+                    return; // keep editing
+                }
+                it->setData(ItemIdRole, newId);
+            }
+        } catch (const std::exception &ex) {
+            qWarning() << "MainWindow::exitEditMode caught exception during save:" << ex.what();
+            QMessageBox::critical(this, "Save failed", QStringLiteral("Unexpected error while saving: %1").arg(ex.what()));
+            return;
+        } catch (...) {
+            qWarning() << "MainWindow::exitEditMode caught unknown exception during save";
+            QMessageBox::critical(this, "Save failed", "Unexpected error while saving item.");
+            return;
+        }
+
+        qDebug() << "MainWindow::exitEditMode updating QListWidget item with new data";
+        // update the QListWidgetItem fields so onEntrySelected()/onEntrySelected-like logic reads the latest data
+        it->setText(newTitle);
+        it->setData(TitleRole, newTitle);
+        it->setData(UsernameRole, newUsername);
+        it->setData(WebsiteRole, newWebsite);
+        it->setData(PasswordRole, newPassword); // optional; you may prefer to read plaintext from ctx_->getCurrentUser()
+    } // end if (saveChanges)
+
+    editing_ = false; // prevent onEntrySelected from re-entering exitEditMode
+    qDebug() << "MainWindow::exitEditMode calling onEntrySelected";
+    // refresh the details pane from the selected item (centralized)
+    onEntrySelected();
 
     // animate back to view mode
+    qDebug() << "MainWindow::exitEditMode calling animateEditTransition(false)";
     animateEditTransition(false);
 
     // swap buttons back
@@ -349,14 +400,13 @@ void MainWindow::exitEditMode(bool saveChanges)
     deleteBtn_->setVisible(false);
     editBtn_->setVisible(true);
 
-    // showPassBtn remains visible in view mode (per request)
+    // showPassBtn remains visible in view mode
     showPassBtn_->setVisible(true);
-
-    editing_ = false;
+    qDebug() << "MainWindow::exitEditMode finished";
 }
 
-void MainWindow::animateEditTransition(bool showEditors)
-{
+
+void MainWindow::animateEditTransition(bool showEditors) {
     struct Pair {
         QWidget *from;
         QWidget *to;
@@ -570,7 +620,7 @@ void MainWindow::setupUi()
     cancelBtn_->setVisible(false);
     topRowLayout->addWidget(cancelBtn_);
 
-    deleteBtn_ = new QPushButton("🗑", topRow);
+    deleteBtn_ = new QPushButton("trash", topRow);
     deleteBtn_->setObjectName("deleteBtn");
     deleteBtn_->setVisible(false);
     deleteBtn_->setToolTip("Delete this entry");
@@ -653,7 +703,7 @@ void MainWindow::setupUi()
     passwordEdit_->setMinimumHeight(28);
     passwordEdit_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
-    showPassBtn_ = new QPushButton("👁", pwContentRow);
+    showPassBtn_ = new QPushButton("Eye", pwContentRow);
     showPassBtn_->setObjectName("showPassBtn");
     showPassBtn_->setVisible(true); // always visible
     showPassBtn_->setFixedSize(36, 28);
