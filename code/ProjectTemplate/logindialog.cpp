@@ -1,8 +1,6 @@
 #include "logindialog.h"
 #include "applicationcontext.h"
-#include "authenticationmanager.h"
-#include "usermanager.h"
-#include "user.h"
+#include "vaultcontroller.h"
 
 #include <QLabel>
 #include <QLineEdit>
@@ -12,8 +10,8 @@
 #include <QHBoxLayout>
 #include <QMessageBox>
 
-LoginDialog::LoginDialog(QWidget* parent, ApplicationContext* ctx, AuthenticationManager* auth, UserManager* uMgr)
-    : QDialog(parent), ctx_(ctx), auth_(auth), uMgr_(uMgr)
+LoginDialog::LoginDialog(QWidget* parent, ApplicationContext* ctx, VaultController* controller)
+    : QDialog(parent), ctx_(ctx), controller_(controller)
 {
     setupUi();
     setWindowTitle("ENCRYP — Login / Signup");
@@ -125,7 +123,7 @@ void LoginDialog::onSubmit() {
             return;
         }
 
-        if (!uMgr_->CreateUser(uname.toStdString(), pwd.toStdString())) {
+        if (!controller_ || !controller_->signup(uname.toStdString(), pwd.toStdString())) {
             QMessageBox::warning(this, "Signup failed", "User may already exist.");
             return;
         }
@@ -137,16 +135,8 @@ void LoginDialog::onSubmit() {
         confirmPasswordEdit_->clear();
     } else {
         // Login
-        bool ok = auth_->isValidLogin(uname.toStdString(), pwd.toStdString());
-        if (!ok) {
+        if (!controller_ || !controller_->login(uname.toStdString(), pwd.toStdString())) {
             QMessageBox::warning(this, "Login Failed", "Invalid Credentials.");
-            return;
-        }
-
-        User loginUser;
-        loginUser.setUsername(uname.toStdString());
-        if (!uMgr_ || !uMgr_->LoadUser(loginUser)) {
-            QMessageBox::critical(this, "Login Failed", "Could not load user profile.");
             return;
         }
 

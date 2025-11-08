@@ -9,18 +9,14 @@ class QLineEdit;
 class QPushButton;
 
 class ApplicationContext;
-class DatabaseManager;
-class EncryptionManager;
-class UserManager;
-class ItemManager;
+class VaultController;
 
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = nullptr, ApplicationContext* ctx = nullptr, DatabaseManager* db = nullptr, EncryptionManager* enc = nullptr,
-                        UserManager* uMgr = nullptr, ItemManager* iMgr = nullptr);
+    explicit MainWindow(QWidget *parent = nullptr, ApplicationContext* ctx = nullptr, VaultController* controller = nullptr);
 
     // Programmatic API
     void addEntry(const QString &title,
@@ -54,10 +50,7 @@ private:
     void animateEditTransition(bool showEditors); // helper for fade animations
 
     ApplicationContext* ctx_{nullptr};
-    DatabaseManager* db_{nullptr};
-    EncryptionManager* enc_{nullptr};
-    UserManager* uMgr_{nullptr};
-    ItemManager* iMgr_{nullptr};
+    VaultController* controller_{nullptr};
 
     enum ItemRoles {
         TitleRole    = Qt::UserRole + 1,

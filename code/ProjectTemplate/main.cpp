@@ -17,9 +17,7 @@
 #include "applicationcontext.h"
 #include "authenticationmanager.h"
 #include "usermanager.h"
-#include "itemmanager.h"
-#include "user.h"
-#include "item.h"
+#include "vaultcontroller.h"
 
 int main(int argc, char **argv) {
     //QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
@@ -51,32 +49,22 @@ int main(int argc, char **argv) {
     auto &enc = EncryptionManager::getInstance();
     AuthenticationManager auth(&db, &enc);
     UserManager uMgr(ctx, &db, &enc);
+    VaultController controller(&ctx, &db, &enc, &auth, &uMgr);
 
 
-    LoginDialog login(nullptr, &ctx, &auth, &uMgr);
+    LoginDialog login(nullptr, &ctx, &controller);
 
     if (login.exec() != QDialog::Accepted) {
         return 0;
     }
 
-    User cur = ctx.getCurrentUser().value();
-
-    std::cout << "Master Hash: "<< cur.getMasterHash() <<std::endl;
-    std::cout << "Salt: "<< cur.getKdfSalt() <<std::endl;
-
-    std::string key = enc.deriveKeyFromMasterPasswordB64(cur.getMasterHash(), cur.getKdfSalt());
-
-    cur.setKey(key);
-
-    ItemManager iMgr(cur, &db, &enc, &uMgr);
-    if (!iMgr.loadItems()) {
-        qWarning() << "Failed to load items for user" << QString::fromStdString(cur.getUsername());
-    } else {
-        ctx.setCurrentUser(cur);
+    if (!ctx.getCurrentUser().has_value()) {
+        qCritical() << "Login dialog accepted but no current user in context.";
+        return 1;
     }
 
     // Launch Main Window
-    MainWindow w(nullptr, &ctx, &db, &enc, &uMgr, &iMgr);
+    MainWindow w(nullptr, &ctx, &controller);
     w.show();
 
     return app.exec();

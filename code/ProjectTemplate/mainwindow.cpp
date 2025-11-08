@@ -1,11 +1,8 @@
 #include "mainwindow.h"
 
-#include "itemmanager.h"
-#include "encryptionmanager.h"
-#include "databasemanager.h"
-#include "usermanager.h"
 #include "applicationcontext.h"
 #include "item.h"
+#include "vaultcontroller.h"
 
 #include <QHBoxLayout>
 #include <QVBoxLayout>
@@ -29,8 +26,8 @@
 #include <iterator>
 #include <exception>
 
-MainWindow::MainWindow(QWidget *parent, ApplicationContext* ctx, DatabaseManager* db, EncryptionManager* enc, UserManager* uMgr, ItemManager* iMgr)
-    : QMainWindow(parent), ctx_(ctx), db_(db), enc_(enc), uMgr_(uMgr), iMgr_(iMgr),
+MainWindow::MainWindow(QWidget *parent, ApplicationContext* ctx, VaultController* controller)
+    : QMainWindow(parent), ctx_(ctx), controller_(controller),
     sidebarList_(nullptr), middleList_(nullptr),
     iconLabel_(nullptr), titleLabel_(nullptr), metaLabel_(nullptr),
     usernameLabel_(nullptr), passwordLabel_(nullptr), websiteLabel_(nullptr),
@@ -346,11 +343,15 @@ void MainWindow::exitEditMode(bool saveChanges)
         if (!ok) id = -1;
 
         try {
+            if (!controller_) {
+                QMessageBox::critical(this, "Internal Error", "No data controller available.");
+                return;
+            }
             if (id > 0) {
                 qDebug() << "MainWindow::exitEditMode updating existing item id" << id;
                 // existing -> update
                 item.setId(id);
-                if (!iMgr_->updateItem(item)) {
+                if (!controller_->updateItem(item)) {
                     QMessageBox::warning(this, "Save failed", "Failed to update item in database.");
                     return; // keep editing
                 }
@@ -358,7 +359,7 @@ void MainWindow::exitEditMode(bool saveChanges)
             } else {
                 qDebug() << "MainWindow::exitEditMode creating new item";
                 // new -> add (addItem now returns created id)
-                const int newId = iMgr_->addItem(item);
+                const int newId = controller_->createItem(item);
                 qDebug() << "MainWindow::exitEditMode addItem returned" << newId;
                 if (newId <= 0) {
                     QMessageBox::warning(this, "Save failed", "Failed to add new item to database.");

@@ -11,13 +11,12 @@ class QCheckBox;
 QT_END_NAMESPACE
 
 class ApplicationContext;
-class AuthenticationManager;
-class UserManager;
+class VaultController;
 
 class LoginDialog : public QDialog {
     Q_OBJECT
 public:
-    explicit LoginDialog(QWidget* parent = nullptr, ApplicationContext* ctx = nullptr, AuthenticationManager* auth = nullptr, UserManager* uMgr = nullptr);
+    explicit LoginDialog(QWidget* parent = nullptr, ApplicationContext* ctx = nullptr, VaultController* controller = nullptr);
 
     // If you want to query the fields after exec():
     QString username() const;
@@ -35,8 +34,7 @@ private slots:
 
 private:
     ApplicationContext* ctx_{nullptr};
-    AuthenticationManager* auth_{nullptr};
-    UserManager* uMgr_{nullptr};
+    VaultController* controller_{nullptr};
 
     void setupUi();
     void updateUiForMode();

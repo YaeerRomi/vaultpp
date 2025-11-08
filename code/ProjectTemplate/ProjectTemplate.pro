@@ -26,7 +26,8 @@ SOURCES += \
         mainwindow.cpp \
         passwordgenerator.cpp \
         user.cpp \
-        usermanager.cpp
+        usermanager.cpp \
+        vaultcontroller.cpp
 
 HEADERS += \
     applicationcontext.h \
@@ -39,7 +40,8 @@ HEADERS += \
     mainwindow.h \
     passwordgenerator.h \
     user.h \
-    usermanager.h
+    usermanager.h \
+    vaultcontroller.h
 
 FORMS += \
     logindialog.ui \
