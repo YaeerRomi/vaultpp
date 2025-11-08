@@ -38,6 +38,7 @@ MainWindow::MainWindow(QWidget *parent, ApplicationContext* ctx, VaultController
     editing_(false),
     passwordRevealed_(false)
 {
+    setFixedSize(1220,680);
     setupUi();
     applyStyle();
 
@@ -86,7 +87,7 @@ void MainWindow::onEntrySelected()
     qDebug() << "MainWindow::onEntrySelected invoked";
     // reset view-mode reveal when switching selection
     passwordRevealed_ = false;
-    if (showPassBtn_) showPassBtn_->setText("Eye");
+    if (showPassBtn_) showPassBtn_->setText("Show");
 
     QListWidgetItem *it = middleList_->currentItem();
     if (!it) {
@@ -95,7 +96,6 @@ void MainWindow::onEntrySelected()
         passwordLabel_->setText("<no password>");
         websiteLabel_->setText("<no website>");
         iconLabel_->setText("—");
-        metaLabel_->setText("Jaeger Family  •  Private");
         editBtn_->setEnabled(false);
         // keep showPassBtn visible but disabled when no item
         showPassBtn_->setEnabled(false);
@@ -126,7 +126,7 @@ void MainWindow::onEntrySelected()
     QString ico = title.left(2).toUpper();
     if (ico.isEmpty()) ico = QStringLiteral("—");
     iconLabel_->setText(ico);
-    metaLabel_->setText(QStringLiteral("Jaeger Family  •  Private"));
+    metaLabel_->setText(username);
 
     // If we're in edit mode while selection changed, cancel editing
     if (editing_) exitEditMode(false);
@@ -170,10 +170,10 @@ void MainWindow::onToggleShowPassword()
         if (!passwordEdit_) return;
         if (passwordEdit_->echoMode() == QLineEdit::Password) {
             passwordEdit_->setEchoMode(QLineEdit::Normal);
-            showPassBtn_->setText("Monkey");
+            showPassBtn_->setText("Hide");
         } else {
             passwordEdit_->setEchoMode(QLineEdit::Password);
-            showPassBtn_->setText("Eye");
+            showPassBtn_->setText("Show");
         }
     } else {
         // view mode: toggle label between masked and plaintext (not editable)
@@ -183,10 +183,10 @@ void MainWindow::onToggleShowPassword()
         passwordRevealed_ = !passwordRevealed_;
         if (passwordRevealed_) {
             passwordLabel_->setText(password);
-            showPassBtn_->setText("Monkey");
+            showPassBtn_->setText("Hide");
         } else {
             passwordLabel_->setText(QString::fromUtf8("••••••••••"));
-            showPassBtn_->setText("Eye");
+            showPassBtn_->setText("Show");
         }
     }
 }
@@ -490,6 +490,8 @@ void MainWindow::onSearchTextChanged(const QString &text)
 
 void MainWindow::setupUi()
 {
+    QString username = QString::fromStdString(ctx_->getCurrentUser()->getUsername());
+
     QWidget *central = new QWidget(this);
     setCentralWidget(central);
 
@@ -505,7 +507,7 @@ void MainWindow::setupUi()
     headerLayout->setSpacing(8);
 
     searchBar_ = new QLineEdit(header);
-    searchBar_->setPlaceholderText("Search in Jaeger Family");
+    searchBar_->setPlaceholderText("Search in " + username);
     searchBar_->setObjectName("searchBar");
     headerLayout->addWidget(searchBar_, 1);
 
@@ -529,9 +531,13 @@ void MainWindow::setupUi()
     sbLayout->setContentsMargins(16,16,16,16);
     sbLayout->setSpacing(12);
 
+    QString initials;
+    for (const auto& w : username.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts))
+        initials += w.left(1).toUpper();
+
     QLabel *avatar = new QLabel(sidebar);
     avatar->setFixedSize(44,44);
-    avatar->setText("JF");
+    avatar->setText(initials);
     avatar->setAlignment(Qt::AlignCenter);
     avatar->setObjectName("avatar");
     sbLayout->addWidget(avatar, 0, Qt::AlignLeft);
@@ -543,7 +549,7 @@ void MainWindow::setupUi()
     sidebarList_ = new QListWidget(sidebar);
     sidebarList_->setObjectName("sidebarList");
     sidebarList_->setSpacing(4);
-    sidebarList_->addItems({"Profile", "All Items", "Favorites"});
+    sidebarList_->addItems({"Profile", "All Items"});
     sidebarList_->setCurrentRow(1);
     sbLayout->addWidget(sidebarList_);
     sbLayout->addStretch();
@@ -561,7 +567,7 @@ void MainWindow::setupUi()
     midLayout->setContentsMargins(10,10,10,10);
     midLayout->setSpacing(8);
 
-    QLabel *heading = new QLabel("NOVEMBER 2025", middle);
+    QLabel *heading = new QLabel("ALL ITEMS", middle);
     heading->setObjectName("sectionHeading");
     midLayout->addWidget(heading);
 
@@ -601,7 +607,7 @@ void MainWindow::setupUi()
     titleEdit_->setVisible(false);
     titleColumn->addWidget(titleLabel_);
     titleColumn->addWidget(titleEdit_);
-    metaLabel_ = new QLabel("Jaeger Family  •  Private", topRow);
+    metaLabel_ = new QLabel(username, topRow);
     metaLabel_->setObjectName("metaLabel");
     titleColumn->addWidget(metaLabel_);
     topRowLayout->addLayout(titleColumn);
@@ -621,11 +627,11 @@ void MainWindow::setupUi()
     cancelBtn_->setVisible(false);
     topRowLayout->addWidget(cancelBtn_);
 
-    deleteBtn_ = new QPushButton("trash", topRow);
+    deleteBtn_ = new QPushButton("Delete", topRow);
     deleteBtn_->setObjectName("deleteBtn");
     deleteBtn_->setVisible(false);
     deleteBtn_->setToolTip("Delete this entry");
-    deleteBtn_->setFixedWidth(36);
+    deleteBtn_->setFixedWidth(48);
     topRowLayout->addWidget(deleteBtn_);
 
     // Inline confirm/cancel delete buttons (hidden until trash clicked)
@@ -704,7 +710,7 @@ void MainWindow::setupUi()
     passwordEdit_->setMinimumHeight(28);
     passwordEdit_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
-    showPassBtn_ = new QPushButton("Eye", pwContentRow);
+    showPassBtn_ = new QPushButton("Show", pwContentRow);
     showPassBtn_->setObjectName("showPassBtn");
     showPassBtn_->setVisible(true); // always visible
     showPassBtn_->setFixedSize(36, 28);
@@ -731,11 +737,6 @@ void MainWindow::setupUi()
     wLayout->addWidget(websiteLabel_);
     wLayout->addWidget(websiteEdit_);
     detLayout->addWidget(websiteFrame);
-
-    QLabel *footerText = new QLabel("Last edited Tuesday, November 4, 2025 at 8:14:41 PM", details);
-    footerText->setObjectName("footerText");
-    detLayout->addWidget(footerText, 0, Qt::AlignLeft);
-    detLayout->addStretch();
 
     rootLayout->addWidget(details, 1);
 
