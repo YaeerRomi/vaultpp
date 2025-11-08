@@ -54,11 +54,6 @@ MainWindow::MainWindow(QWidget *parent, ApplicationContext* ctx, VaultController
         }
     }
 
-
-    //addEntry("Site A", "<username>", "<website>", "<password>");
-    //addEntry("Site B", "<username>", "<website>", "<password>");
-    //addEntry("Site C", "<username>", "<website>", "<password>");
-
     if (middleList_->count() > 0) middleList_->setCurrentRow(0);
     onEntrySelected();
 }
@@ -86,7 +81,6 @@ void MainWindow::selectEntry(int index)
 void MainWindow::onEntrySelected()
 {
     qDebug() << "MainWindow::onEntrySelected invoked";
-    // reset view-mode reveal when switching selection
     passwordRevealed_ = false;
     if (showPassBtn_) showPassBtn_->setText("Show");
 
@@ -217,7 +211,32 @@ void MainWindow::onConfirmDeleteClicked()
     if (!it) return;
 
     int idx = middleList_->row(it);
+
+    QVariant v = it->data(ItemIdRole);
+    bool ok = false;
+    int id = v.toInt(&ok);
+    if (!ok) id = -1;
+
+    QString title    = it->data(TitleRole).toString();
+    QString username = it->data(UsernameRole).toString();
+    QString website  = it->data(WebsiteRole).toString();
+    QString password = it->data(PasswordRole).toString();
+
     delete middleList_->takeItem(idx);
+
+    Item item;
+    item.setTitle(title.toStdString());
+    item.setUsername(username.toStdString());
+    item.setURL(website.toStdString());
+    item.setPassword(password.toStdString());
+
+    if (!controller_) {
+        QMessageBox::critical(this, "Internal Error", "No data controller available.");
+        return;
+    }
+
+    item.setId(id);
+    controller_->deleteItem(item);
 
     // restore UI
     confirmDeleteBtn_->setVisible(false);
@@ -384,12 +403,11 @@ void MainWindow::exitEditMode(bool saveChanges)
         it->setData(TitleRole, newTitle);
         it->setData(UsernameRole, newUsername);
         it->setData(WebsiteRole, newWebsite);
-        it->setData(PasswordRole, newPassword); // optional; you may prefer to read plaintext from ctx_->getCurrentUser()
+        it->setData(PasswordRole, newPassword);
     } // end if (saveChanges)
 
-    editing_ = false; // prevent onEntrySelected from re-entering exitEditMode
+    editing_ = false;
     qDebug() << "MainWindow::exitEditMode calling onEntrySelected";
-    // refresh the details pane from the selected item (centralized)
     onEntrySelected();
 
     // animate back to view mode

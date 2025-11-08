@@ -177,6 +177,20 @@ void UserManager::updateItemInUser(const Item &item) {
 }
 
 
+
+void UserManager::removeItemInUser(const Item &item) {
+    auto opt = m_ctx.getCurrentUser();
+    if (!opt) return;
+
+    User user = *opt;
+    vector<Item> items = user.getItems();
+
+    items.erase(std::remove_if(items.begin(), items.end(), [=](const Item& it){return it.getId() == item.getId();}), items.end());
+
+    user.setItems(items);
+    m_ctx.setCurrentUser(std::move(user));
+}
+
 bool UserManager::addItemtoList(Item &newItem) {
     // get const-ref to optional
     const auto &optUser = m_ctx.getCurrentUser();

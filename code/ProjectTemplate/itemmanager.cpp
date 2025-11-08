@@ -62,7 +62,20 @@ int ItemManager::addItem(const Item& item) {
     qDebug() << "ItemManager::addItem completed, list updated";
     return createdId;
 }
-bool ItemManager::deleteItem(const Item& item){return false;}
+bool ItemManager::deleteItem(const Item& item){
+    int id = item.getId();
+    qDebug() << "ItemManager::removeItem called for id" << id;
+    if (id <= 0) return false;
+
+    if (!db_->deleteItemById(cur_, id, item)) {
+        qWarning() << "ItemManager::deleteItemById: DB delete failed";
+        return false;
+    }
+
+    uMgr_->removeItemInUser(item);
+    qDebug() << "ItemManager::remove succeeded for id" << id;
+    return true;
+}
 
 bool ItemManager::updateItem(const Item& item) {
     int id = item.getId();

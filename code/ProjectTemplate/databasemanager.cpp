@@ -151,18 +151,13 @@ int DatabaseManager::insertItem(const User& user, const Item& item) {
         openedHere = true;
     }
 
-    qDebug() << "DatabaseManager::insertItem called for user"
-             << QString::fromStdString(user.getUsername())
-             << "db open:" << m_db.isOpen();
-
     QSqlQuery query;
 
     int id = getUserId(user.getUsername());
-    qDebug() << "DatabaseManager::insertItem resolved user id" << id;
     if (id == 0) {
         qWarning() << "DatabaseManager::insertItem failed: Could not find user_id for" << QString::fromStdString(user.getUsername());
-        if (openedHere) close();
-        return 0;
+        close();
+        return false;
     }
 
     query.prepare("INSERT INTO items (user_id, title, username, password, url, note) "
@@ -174,7 +169,6 @@ int DatabaseManager::insertItem(const User& user, const Item& item) {
     query.addBindValue(QString::fromStdString(item.getURL()));
     query.addBindValue(QString::fromStdString(item.getNote()));
 
-    qDebug() << "DatabaseManager::insertItem executing insert query";
     if (!query.exec()) {
         qWarning() << "DatabaseManager::insertItem failed:" << query.lastError().text();
         if (openedHere) close();
@@ -183,18 +177,14 @@ int DatabaseManager::insertItem(const User& user, const Item& item) {
 
     QVariant lastId = query.lastInsertId();
     int newId = (lastId.isValid() ? lastId.toInt() : 0);
-    qDebug() << "DatabaseManager::insertItem lastInsertId =" << newId;
+
 
     if (openedHere) close();
     return newId;
 }
 
 bool DatabaseManager::updateItemById(int id, const Item &item) {
-    bool openedHere = false;
-    if (!m_db.isOpen()) {
-        if (!open()) return false;
-        openedHere = true;
-    }
+    if (!open()) return false;
 
     QSqlQuery q;
     q.prepare("UPDATE items SET title = ?, username = ?, password = ?, url = ?, note = ? WHERE id = ?");
@@ -205,30 +195,34 @@ bool DatabaseManager::updateItemById(int id, const Item &item) {
     q.addBindValue(QString::fromStdString(item.getNote()));
     q.addBindValue(id);
 
-    qDebug() << "DatabaseManager::updateItemById executing for id" << id;
     bool ok = q.exec();
     if (!ok) qWarning() << q.lastError().text();
-    if (openedHere) close();
+    close();
     return ok;
 }
 
-bool DatabaseManager::deleteItem(const User& user, const Item& item) {
+bool DatabaseManager::deleteItemById(const User& user, int id, const Item& item) {
+    bool openedHere = false;
+    if (!m_db.isOpen()) {
+        if (!open()) return false;
+        openedHere = true;
+    }
+
     QSqlQuery query;
 
-    int id = getUserId(user.getUsername());
-    std::string title = item.getTitle();
+    int uId = getUserId(user.getUsername());
 
-    query.prepare("DELETE FROM items WHERE user_id =  ? AND title = ?");
+    query.prepare("DELETE FROM items WHERE id = ? AND user_id = ?");
     query.addBindValue(id);
-    query.addBindValue(QString::fromStdString(title));
+    query.addBindValue(uId);
 
     if (!query.exec()) {
-        qWarning() << "DatabaseManager::deleteItem failed:" << query.lastError().text();
-        close();
+        qWarning() << "DatabaseManager::deleteItemById failed:" << query.lastError().text();
+        if (openedHere) close();
         return false;
     }
 
-    close();
+    if (openedHere) close();
     return true;
 }
 

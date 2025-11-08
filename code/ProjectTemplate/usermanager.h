@@ -22,6 +22,7 @@ public:
 
     void addItemToUser(const Item &item);
     void updateItemInUser(const Item &item);
+    void removeItemInUser(const Item &item);
 
     // void removeItemFromUser(int itemId);
 

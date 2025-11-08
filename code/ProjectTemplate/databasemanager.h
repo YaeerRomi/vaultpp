@@ -30,7 +30,7 @@ public:
     // Item Methods
     int insertItem(const User& user, const Item& item);
     bool updateItemById(int id, const Item &item);
-    bool deleteItem(const User& user, const Item& item);
+    bool deleteItemById(const User& user, int id, const Item& item);
     std::vector<Item> getItemsForUser(const User& user);
 
     std::vector<std::string> getUsernames();
