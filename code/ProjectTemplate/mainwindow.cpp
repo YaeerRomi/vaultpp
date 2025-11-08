@@ -47,9 +47,10 @@ MainWindow::MainWindow(QWidget *parent, ApplicationContext* ctx, VaultController
 
         for (const auto &item : items) {
             addEntry(QString::fromStdString(item.getTitle()),
-                      QString::fromStdString(item.getUsername()),
-                      QString::fromStdString(item.getURL()),
-                      QString::fromStdString(item.getPassword()));
+                     QString::fromStdString(item.getUsername()),
+                     QString::fromStdString(item.getURL()),
+                     QString::fromStdString(item.getPassword()),
+                     item.getId());
         }
     }
 
