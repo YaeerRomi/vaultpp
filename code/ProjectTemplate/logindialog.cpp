@@ -14,7 +14,7 @@ LoginDialog::LoginDialog(QWidget* parent, ApplicationContext* ctx, VaultControll
     : QDialog(parent), ctx_(ctx), controller_(controller)
 {
     setupUi();
-    setWindowTitle("ENCRYP — Login / Signup");
+    setWindowTitle("ENCRYP — LOGIN / SIGN-UP");
     setFixedSize(420, 240);
 }
 
@@ -32,25 +32,25 @@ bool LoginDialog::isSignupMode() const {
 
 void LoginDialog::setupUi() {
     QVBoxLayout* main = new QVBoxLayout(this);
-    titleLabel_ = new QLabel("Welcome to ENCRYP", this);
+    titleLabel_ = new QLabel("WLECOME TO ENCRYP", this);
     titleLabel_->setStyleSheet("font-size:18px;font-weight:600;color:#2B5D6B;");
     main->addWidget(titleLabel_, 0, Qt::AlignHCenter);
 
     usernameEdit_ = new QLineEdit(this);
     usernameEdit_->setPlaceholderText("Username");
-    usernameEdit_->setStyleSheet("color:#000000");
+    usernameEdit_->setStyleSheet("color:#FFFFFF");
 
     passwordEdit_ = new QLineEdit(this);
     passwordEdit_->setPlaceholderText("Master Password");
-    passwordEdit_->setStyleSheet("color:#000000");
+    passwordEdit_->setStyleSheet("color:#FFFFFF");
     passwordEdit_->setEchoMode(QLineEdit::Password);
 
     confirmPasswordEdit_ = new QLineEdit(this);
-    confirmPasswordEdit_->setStyleSheet("color:#000000");
+    confirmPasswordEdit_->setStyleSheet("color:#FFFFFF");
     confirmPasswordEdit_->setPlaceholderText("Confirm Password");
     confirmPasswordEdit_->setEchoMode(QLineEdit::Password);
 
-    showPasswordCheck_ = new QCheckBox("Show password", this);
+    showPasswordCheck_ = new QCheckBox("Show Password", this);
     connect(showPasswordCheck_, &QCheckBox::toggled, this, &LoginDialog::onShowPasswordToggled);
 
     main->addWidget(usernameEdit_);
@@ -59,10 +59,10 @@ void LoginDialog::setupUi() {
     main->addWidget(showPasswordCheck_);
 
     QHBoxLayout* buttons = new QHBoxLayout();
-    toggleModeButton_ = new QPushButton("Switch to Signup", this);
+    toggleModeButton_ = new QPushButton("SIGNUP", this);
     connect(toggleModeButton_, &QPushButton::clicked, this, &LoginDialog::onToggleMode);
 
-    submitButton_ = new QPushButton("Login", this);
+    submitButton_ = new QPushButton("LOGIN", this);
     submitButton_->setDefault(true);
     connect(submitButton_, &QPushButton::clicked, this, &LoginDialog::onSubmit);
 
@@ -77,15 +77,15 @@ void LoginDialog::setupUi() {
 
 void LoginDialog::updateUiForMode() {
     if (signupMode_) {
-        titleLabel_->setText("Create a Vault account");
+        titleLabel_->setText("CREATE A ENCRYP ACCOUNT");
         confirmPasswordEdit_->show();
-        submitButton_->setText("Sign up");
-        toggleModeButton_->setText("Switch to Login");
+        submitButton_->setText("Sign-up");
+        toggleModeButton_->setText("Login");
     } else {
-        titleLabel_->setText("Welcome to Vault");
+        titleLabel_->setText("WELCOME TO ENCRYP");
         confirmPasswordEdit_->hide();
         submitButton_->setText("Login");
-        toggleModeButton_->setText("Switch to Signup");
+        toggleModeButton_->setText("Sign-up");
     }
 }
 

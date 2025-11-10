@@ -25,7 +25,7 @@ public:
     bool insertUser(const User& user);
     std::optional<User> getUser(const std::string& login_id);
     int getUserId(const std::string& login_id);
-    // bool deleteUser(const std::string& username);
+    // bool deleteUser(const std::strUing& username);
 
     // Item Methods
     int insertItem(const User& user, const Item& item);

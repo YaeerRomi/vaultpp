@@ -18,7 +18,6 @@ class LoginDialog : public QDialog {
 public:
     explicit LoginDialog(QWidget* parent = nullptr, ApplicationContext* ctx = nullptr, VaultController* controller = nullptr);
 
-    // If you want to query the fields after exec():
     QString username() const;
     QString password() const;
     bool isSignupMode() const;
