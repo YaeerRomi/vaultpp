@@ -14,6 +14,7 @@ The application offers authenticated access to an encrypted database of credenti
    - [Command Line (qmake)](#command-line-qmake)
 5. [Running the App](#running-the-app)
 6. [Project Structure](#project-structure)
+7. [Deliverable 2: Video](#deliverable2-video)
 
 ---
 
@@ -79,3 +80,5 @@ code/ProjectTemplate/
 └── ProjectTemplate.pro       // qmake project file
 ```
 
+## Deliverable 2: Video
+https://youtu.be/e-Lybo_PnoA
