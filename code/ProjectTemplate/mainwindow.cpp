@@ -3,6 +3,7 @@
 #include "applicationcontext.h"
 #include "item.h"
 #include "vaultcontroller.h"
+#include "passwordgenerator.h"
 
 #include <QHBoxLayout>
 #include <QVBoxLayout>
@@ -18,6 +19,12 @@
 #include <QListWidgetItem>
 #include <QApplication>
 #include <QMessageBox>
+
+#include <QSpinBox>
+#include <QCheckBox>
+#include <QGroupBox>
+#include <QGridLayout>
+
 #include <QGraphicsOpacityEffect>
 #include <QPropertyAnimation>
 #include <QParallelAnimationGroup>
@@ -186,6 +193,90 @@ void MainWindow::onToggleShowPassword()
     }
 }
 
+void MainWindow::onGeneratePasswordClicked()
+{
+    // Only makes sense in edit mode
+    if (!editing_) {
+        return;
+    }
+
+    // 1st click: show the options panel, but do NOT generate yet
+    if (generatorFrame_ && !generatorFrame_->isVisible()) {
+        generatorFrame_->setVisible(true);
+        // Optionally change button text to indicate the next step:
+        // generatePasswordBtn_->setText("Generate now");
+        return;
+    }
+
+    // 2nd (and subsequent) clicks: generate using current options
+
+    // Build options from checkboxes
+    PasswordGenerator::Options opts;
+    opts.useLowercase = lowercaseCheckBox_ && lowercaseCheckBox_->isChecked();
+    opts.useUppercase = uppercaseCheckBox_ && uppercaseCheckBox_->isChecked();
+    opts.useDigits    = digitsCheckBox_    && digitsCheckBox_->isChecked();
+    opts.useSymbols   = symbolsCheckBox_   && symbolsCheckBox_->isChecked();
+    opts.minLength    = 4;
+    opts.maxLength    = 64;
+
+    int requestedLength = passwordLengthSlider_
+                              ? passwordLengthSlider_->value()
+                              : 16;
+
+    PasswordGenerator generator(opts);
+    std::string generated = generator.generate(requestedLength);
+    QString pwd = QString::fromStdString(generated);
+
+    // Put it into the edit field; your save logic / controller
+    // will persist it when the user clicks Save.
+    passwordEdit_->setText(pwd);
+
+    // If the password is currently revealed in view, sync the label, too
+    if (passwordRevealed_) {
+        passwordLabel_->setText(pwd);
+    }
+}
+
+void MainWindow::onGeneratorCategoryToggled(bool checked)
+{
+    Q_UNUSED(checked);
+
+    // Figure out which checkbox sent the signal
+    QCheckBox *senderBox = qobject_cast<QCheckBox*>(sender());
+    if (!senderBox) {
+        return;
+    }
+
+    // Count how many categories are currently enabled
+    int checkedCount = 0;
+    if (lowercaseCheckBox_ && lowercaseCheckBox_->isChecked()) ++checkedCount;
+    if (uppercaseCheckBox_ && uppercaseCheckBox_->isChecked()) ++checkedCount;
+    if (digitsCheckBox_    && digitsCheckBox_->isChecked())    ++checkedCount;
+    if (symbolsCheckBox_   && symbolsCheckBox_->isChecked())   ++checkedCount;
+
+    // If this toggle would result in 0 checked boxes,
+    // immediately re-enable the one the user tried to uncheck.
+    if (checkedCount == 0) {
+        senderBox->blockSignals(true);
+        senderBox->setChecked(true);
+        senderBox->blockSignals(false);
+    }
+}
+
+void MainWindow::onGeneratorLengthChanged(int value)
+{
+    if (passwordLengthValueLabel_) {
+        passwordLengthValueLabel_->setText(QString::number(value));
+    }
+}
+
+void MainWindow::onCloseGeneratorClicked()
+{
+    if (generatorFrame_) {
+        generatorFrame_->setVisible(false);
+    }
+}
+
 // --- New inline delete flow ---
 // User clicks trash button while editing -> show inline confirm Delete + Cancel
 void MainWindow::onDeleteClicked()
@@ -299,7 +390,7 @@ void MainWindow::enterEditMode()
 
     // ensure password edit starts masked
     passwordEdit_->setEchoMode(QLineEdit::Password);
-    showPassBtn_->setText("Eye");
+    showPassBtn_->setText("Show");
 
     // make editors visible and animate!
     animateEditTransition(true);
@@ -316,6 +407,9 @@ void MainWindow::enterEditMode()
 
     // show password toggle (now used to toggle edit echo mode)
     showPassBtn_->setVisible(true);
+
+    generatePasswordBtn_->setVisible(true);
+    generatorFrame_->setVisible(false); // keep controls hidden until button pressed
 
     titleEdit_->setFocus();
     titleEdit_->selectAll();
@@ -419,6 +513,9 @@ void MainWindow::exitEditMode(bool saveChanges)
     cancelBtn_->setVisible(false);
     deleteBtn_->setVisible(false);
     editBtn_->setVisible(true);
+
+    generatePasswordBtn_->setVisible(false);
+    generatorFrame_->setVisible(false);
 
     // showPassBtn remains visible in view mode
     showPassBtn_->setVisible(true);
@@ -738,8 +835,93 @@ void MainWindow::setupUi()
     pwRowLayout->addWidget(passwordEdit_, 1);
     pwRowLayout->addWidget(showPassBtn_);
 
+    //Generate password button (only visible in edit mode)
+    generatePasswordBtn_ = new QPushButton("Generate", pwContentRow);
+    generatePasswordBtn_->setObjectName("generatePasswordBtn");
+    generatePasswordBtn_->setFixedHeight(28);
+    generatePasswordBtn_->setVisible(false); // hidden in view mode
+    pwRowLayout->addWidget(generatePasswordBtn_);
+
     pwLayoutOuter->addWidget(pwContentRow);
     detLayout->addWidget(passwordFrame);
+
+    // --- Password generator controls (length + categories) ---
+    generatorFrame_ = new QFrame(details);
+    generatorFrame_->setObjectName("infoCard");
+    generatorFrame_->setVisible(false); // hidden by default
+
+    QVBoxLayout *genOuterLayout = new QVBoxLayout(generatorFrame_);
+    genOuterLayout->setSpacing(8);
+    genOuterLayout->setContentsMargins(8,8,8,8);
+
+    // Top row: label + close button
+    QWidget *genHeaderRow = new QWidget(generatorFrame_);
+    QHBoxLayout *genHeaderLayout = new QHBoxLayout(genHeaderRow);
+    genHeaderLayout->setContentsMargins(0,0,0,0);
+    genHeaderLayout->setSpacing(6);
+
+    QLabel *genLabel = new QLabel("password generator", genHeaderRow);
+    genLabel->setObjectName("infoLabel");
+    genHeaderLayout->addWidget(genLabel);
+
+    genHeaderLayout->addStretch();
+
+    closeGeneratorBtn_ = new QPushButton("×", genHeaderRow);
+    closeGeneratorBtn_->setObjectName("closeGeneratorBtn");
+    closeGeneratorBtn_->setFixedHeight(28);
+    genHeaderLayout->addWidget(closeGeneratorBtn_);
+
+    genOuterLayout->addWidget(genHeaderRow);
+
+    // Content: length slider + value + horizontal checkbox row
+    QWidget *genContentRow = new QWidget(generatorFrame_);
+    QGridLayout *genGrid = new QGridLayout(genContentRow);
+    genGrid->setContentsMargins(0,0,0,0);
+    genGrid->setSpacing(6);
+
+    // Length slider with value label
+    QLabel *lengthLabel = new QLabel("Length:", genContentRow);
+    passwordLengthSlider_ = new QSlider(Qt::Horizontal, genContentRow);
+    passwordLengthSlider_->setRange(4, 64);
+    passwordLengthSlider_->setValue(8);
+
+    passwordLengthValueLabel_ = new QLabel("8", genContentRow);
+    passwordLengthValueLabel_->setMinimumWidth(24);
+    passwordLengthValueLabel_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+
+    genGrid->addWidget(lengthLabel,               0, 0);
+    genGrid->addWidget(passwordLengthSlider_,     0, 1);
+    genGrid->addWidget(passwordLengthValueLabel_, 0, 2);
+
+    // Checkboxes for character sets (horizontal row)
+    lowercaseCheckBox_ = new QCheckBox("lower", genContentRow);
+    uppercaseCheckBox_ = new QCheckBox("UPPER", genContentRow);
+    digitsCheckBox_    = new QCheckBox("Digits", genContentRow);
+    symbolsCheckBox_   = new QCheckBox("Symbols", genContentRow);
+
+    lowercaseCheckBox_->setChecked(true);
+    uppercaseCheckBox_->setChecked(true);
+    digitsCheckBox_->setChecked(true);
+    symbolsCheckBox_->setChecked(true);
+
+    // Put all 4 checkboxes in a single horizontal row
+    QWidget *checkRow = new QWidget(genContentRow);
+    QHBoxLayout *checkLayout = new QHBoxLayout(checkRow);
+    checkLayout->setContentsMargins(0,0,0,0);
+    checkLayout->setSpacing(10);
+
+    checkLayout->addWidget(lowercaseCheckBox_);
+    checkLayout->addWidget(uppercaseCheckBox_);
+    checkLayout->addWidget(digitsCheckBox_);
+    checkLayout->addWidget(symbolsCheckBox_);
+    checkLayout->addStretch();   // push them left, optional
+
+    // Add that row as a single cell spanning all columns
+    genGrid->addWidget(checkRow, 1, 0, 1, 3);
+
+    genOuterLayout->addWidget(genContentRow);
+    detLayout->addWidget(generatorFrame_);
+    // --- end password generator controls ---
 
     // website card: label + editor
     QFrame *websiteFrame = new QFrame(details);
@@ -770,6 +952,17 @@ void MainWindow::setupUi()
     connect(deleteBtn_, &QPushButton::clicked, this, &MainWindow::onDeleteClicked);
     connect(confirmDeleteBtn_, &QPushButton::clicked, this, &MainWindow::onConfirmDeleteClicked);
     connect(cancelDeleteBtn_, &QPushButton::clicked, this, &MainWindow::onCancelDeleteClicked);
+    connect(generatePasswordBtn_, &QPushButton::clicked, this, &MainWindow::onGeneratePasswordClicked);
+    connect(lowercaseCheckBox_, &QCheckBox::toggled, this, &MainWindow::onGeneratorCategoryToggled);
+    connect(uppercaseCheckBox_, &QCheckBox::toggled, this, &MainWindow::onGeneratorCategoryToggled);
+    connect(digitsCheckBox_,    &QCheckBox::toggled, this, &MainWindow::onGeneratorCategoryToggled);
+    connect(symbolsCheckBox_,   &QCheckBox::toggled, this, &MainWindow::onGeneratorCategoryToggled);
+
+    // Keep the value label in sync with the slider
+    connect(passwordLengthSlider_, &QSlider::valueChanged, this, &MainWindow::onGeneratorLengthChanged);
+
+    // Close button to hide the frame
+    connect(closeGeneratorBtn_, &QPushButton::clicked, this, &MainWindow::onCloseGeneratorClicked);
 }
 
 void MainWindow::applyStyle()
@@ -929,10 +1122,25 @@ void MainWindow::applyStyle()
             font-size: 14px;
         }
 
-        QPushButton#showPassBtn {
+        QPushButton#showPassBtn
+        {
             min-width: 36px;
             min-height: 28px;
             max-width: 36px;
+            max-height: 28px;
+            background: transparent;
+            color: #d1d5db;
+            border: 1px solid rgba(255,255,255,0.04);
+            border-radius: 6px;
+            padding: 0px;
+            font-size: 14px;
+        }
+
+        QPushButton#generatePasswordBtn,
+        QPushButton#closeGeneratorBtn {
+            min-width: 36px;
+            min-height: 28px;
+            max-width: 60px;
             max-height: 28px;
             background: transparent;
             color: #d1d5db;

@@ -3,10 +3,13 @@
 
 #include <QMainWindow>
 
+class QFrame;
 class QListWidget;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QSlider;
+class QCheckBox;
 
 class ApplicationContext;
 class VaultController;
@@ -35,6 +38,10 @@ private slots:
     void onCancelClicked();
     void onSearchTextChanged(const QString &text);
     void onToggleShowPassword();
+    void onGeneratePasswordClicked();
+    void onGeneratorCategoryToggled(bool checked);
+    void onGeneratorLengthChanged(int value);
+    void onCloseGeneratorClicked();
 
     // delete related slots
     void onDeleteClicked();
@@ -92,6 +99,18 @@ private:
     // Delete confirmation buttons
     QPushButton *confirmDeleteBtn_;
     QPushButton *cancelDeleteBtn_;
+
+    // Password generator UI
+    QFrame   *generatorFrame_ = nullptr;
+    QPushButton *generatePasswordBtn_ = nullptr;
+    QPushButton *closeGeneratorBtn_ = nullptr;
+
+    QSlider *passwordLengthSlider_ = nullptr;
+    QLabel *passwordLengthValueLabel_ = nullptr;
+    QCheckBox *lowercaseCheckBox_ = nullptr;
+    QCheckBox *uppercaseCheckBox_ = nullptr;
+    QCheckBox *digitsCheckBox_ = nullptr;
+    QCheckBox *symbolsCheckBox_ = nullptr;
 
     bool editing_;
     bool passwordRevealed_;
