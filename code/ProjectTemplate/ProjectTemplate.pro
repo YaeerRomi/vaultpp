@@ -24,6 +24,7 @@ SOURCES += \
         logindialog.cpp \
         main.cpp \
         mainwindow.cpp \
+        passwordanalyzer.cpp \
         passwordgenerator.cpp \
         user.cpp \
         usermanager.cpp \
@@ -38,6 +39,7 @@ HEADERS += \
     itemmanager.h \
     logindialog.h \
     mainwindow.h \
+    passwordanalyzer.h \
     passwordgenerator.h \
     user.h \
     usermanager.h \
