@@ -2,6 +2,7 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include "passwordanalyzer.h"
 
 class QFrame;
 class QListWidget;
@@ -10,6 +11,8 @@ class QLineEdit;
 class QPushButton;
 class QSlider;
 class QCheckBox;
+class QWidget;
+class QProgressBar;
 
 class ApplicationContext;
 class VaultController;
@@ -42,6 +45,8 @@ private slots:
     void onGeneratorCategoryToggled(bool checked);
     void onGeneratorLengthChanged(int value);
     void onCloseGeneratorClicked();
+    void updatePasswordStrength(const QString &password);
+    void onPasswordEditTextChanged(const QString &text);
 
     // delete related slots
     void onDeleteClicked();
@@ -111,6 +116,12 @@ private:
     QCheckBox *uppercaseCheckBox_ = nullptr;
     QCheckBox *digitsCheckBox_ = nullptr;
     QCheckBox *symbolsCheckBox_ = nullptr;
+
+    QWidget *passwordStrengthRow_ = nullptr;
+    QLabel *passwordStrengthLabel_ = nullptr;
+    QProgressBar *passwordStrengthBar_ = nullptr;
+
+    PasswordAnalyzer analyzer_;
 
     bool editing_;
     bool passwordRevealed_;

@@ -24,6 +24,7 @@
 #include <QCheckBox>
 #include <QGroupBox>
 #include <QGridLayout>
+#include <QProgressBar>
 
 #include <QGraphicsOpacityEffect>
 #include <QPropertyAnimation>
@@ -170,12 +171,21 @@ void MainWindow::onToggleShowPassword()
     if (editing_) {
         // editing: toggle passwordEdit echo mode
         if (!passwordEdit_) return;
+
         if (passwordEdit_->echoMode() == QLineEdit::Password) {
+            // switching to visible
             passwordEdit_->setEchoMode(QLineEdit::Normal);
             showPassBtn_->setText("Hide");
+
+            // show strength for the current edited password
+            updatePasswordStrength(passwordEdit_->text());
         } else {
+            // switching back to masked
             passwordEdit_->setEchoMode(QLineEdit::Password);
             showPassBtn_->setText("Show");
+
+            // hide the strength bar
+            updatePasswordStrength(QString()); // empty -> hides row
         }
     } else {
         // view mode: toggle label between masked and plaintext (not editable)
@@ -186,9 +196,15 @@ void MainWindow::onToggleShowPassword()
         if (passwordRevealed_) {
             passwordLabel_->setText(password);
             showPassBtn_->setText("Hide");
+
+            // show strength for the stored password
+            updatePasswordStrength(password);
         } else {
             passwordLabel_->setText(QString::fromUtf8("••••••••••"));
             showPassBtn_->setText("Show");
+
+            // hide the strength bar again
+            updatePasswordStrength(QString()); // empty -> hides row
         }
     }
 }
@@ -274,6 +290,105 @@ void MainWindow::onCloseGeneratorClicked()
 {
     if (generatorFrame_) {
         generatorFrame_->setVisible(false);
+    }
+}
+
+void MainWindow::updatePasswordStrength(const QString &password)
+{
+    if (!passwordStrengthRow_ || !passwordStrengthBar_ || !passwordStrengthLabel_) {
+        return;
+    }
+
+    // If there's no real password, hide the row
+    if (password.isEmpty() || password == QStringLiteral("<password>")) {
+        passwordStrengthBar_->setValue(0);
+        passwordStrengthLabel_->setText("Strength: –");
+        passwordStrengthRow_->setVisible(false);
+
+        // Optional: reset to neutral style
+        passwordStrengthBar_->setStyleSheet(QString());
+        return;
+    }
+
+    // Analyze with your PasswordAnalyzer
+    PasswordAnalyzer::Category cat = analyzer_.analyze(password.toStdString());
+
+    // Map category -> bar value (0–100)
+    int barValue = 0;
+    QString color;
+
+    switch (cat) {
+    case PasswordAnalyzer::Category::VeryWeak:
+        barValue = 15;
+        color = "#ef4444";   // red
+        break;
+    case PasswordAnalyzer::Category::Weak:
+        barValue = 35;
+        color = "#f97316";   // orange
+        break;
+    case PasswordAnalyzer::Category::Fair:
+        barValue = 50;
+        color = "#facc15";   // yellow
+        break;
+    case PasswordAnalyzer::Category::FairlyStrong:
+        barValue = 70;
+        color = "#bef264";   // yellow-green / lime
+        break;
+    case PasswordAnalyzer::Category::Strong:
+        barValue = 85;
+        color = "#a3e635";   // strong yellow-green
+        break;
+    case PasswordAnalyzer::Category::VeryStrong:
+        barValue = 100;
+        color = "#10b981";   // green (save button color)
+        break;
+    case PasswordAnalyzer::Category::None:
+    default:
+        barValue = 0;
+        color = "#4b5563";   // neutral gray
+        break;
+    }
+
+    passwordStrengthBar_->setValue(barValue);
+
+    // Apply color-specific style for the chunk
+    QString barStyle = QStringLiteral(
+                           "QProgressBar { "
+                           "  background: #111827; "
+                           "  border-radius: 4px; "
+                           "  border: 1px solid #374151; "
+                           "} "
+                           "QProgressBar::chunk { "
+                           "  background-color: %1; "
+                           "  border-radius: 4px; "
+                           "}"
+                           ).arg(color);
+
+    passwordStrengthBar_->setStyleSheet(barStyle);
+
+    // Label text
+    std::string catStr = PasswordAnalyzer::categoryToString(cat);
+    passwordStrengthLabel_->setText(
+        QStringLiteral("Strength: %1").arg(QString::fromStdString(catStr))
+        );
+
+    passwordStrengthRow_->setVisible(true);
+}
+
+void MainWindow::onPasswordEditTextChanged(const QString &text)
+{
+    // Only care in edit mode
+    if (!editing_) {
+        return;
+    }
+
+    // If the password is currently shown (echoMode Normal),
+    // keep the strength bar in sync with whatever the user types.
+    if (passwordEdit_->echoMode() == QLineEdit::Normal) {
+        updatePasswordStrength(text);
+    } else {
+        // If user has it hidden, hide the bar as well
+        updatePasswordStrength(QString()); // empty -> hides row
     }
 }
 
@@ -516,6 +631,7 @@ void MainWindow::exitEditMode(bool saveChanges)
 
     generatePasswordBtn_->setVisible(false);
     generatorFrame_->setVisible(false);
+    passwordStrengthRow_->setVisible(false);
 
     // showPassBtn remains visible in view mode
     showPassBtn_->setVisible(true);
@@ -843,6 +959,30 @@ void MainWindow::setupUi()
     pwRowLayout->addWidget(generatePasswordBtn_);
 
     pwLayoutOuter->addWidget(pwContentRow);
+
+    // --- Password strength row (hidden by default) ---
+    passwordStrengthRow_ = new QWidget(passwordFrame);
+    QHBoxLayout *strengthLayout = new QHBoxLayout(passwordStrengthRow_);
+    strengthLayout->setContentsMargins(0, 0, 0, 0);
+    strengthLayout->setSpacing(4);
+
+    passwordStrengthLabel_ = new QLabel("Strength: –", passwordStrengthRow_);
+    passwordStrengthLabel_->setObjectName("infoLabel"); // reuse style
+    strengthLayout->addWidget(passwordStrengthLabel_);
+
+    passwordStrengthBar_ = new QProgressBar(passwordStrengthRow_);
+    passwordStrengthBar_->setObjectName("passwordStrengthBar");
+    passwordStrengthBar_->setRange(0, 100);
+    passwordStrengthBar_->setValue(0);
+    passwordStrengthBar_->setTextVisible(false);
+    passwordStrengthBar_->setFixedHeight(10);          // thin bar
+    strengthLayout->addWidget(passwordStrengthBar_);
+
+    passwordStrengthRow_->setVisible(false);          // only show when password is revealed
+
+    pwLayoutOuter->addWidget(passwordStrengthRow_);
+    // --- end strength row ---
+
     detLayout->addWidget(passwordFrame);
 
     // --- Password generator controls (length + categories) ---
@@ -963,6 +1103,8 @@ void MainWindow::setupUi()
 
     // Close button to hide the frame
     connect(closeGeneratorBtn_, &QPushButton::clicked, this, &MainWindow::onCloseGeneratorClicked);
+
+    connect(passwordEdit_, &QLineEdit::textChanged, this, &MainWindow::onPasswordEditTextChanged);
 }
 
 void MainWindow::applyStyle()
@@ -1148,6 +1290,16 @@ void MainWindow::applyStyle()
             border-radius: 6px;
             padding: 0px;
             font-size: 14px;
+        }
+
+        QProgressBar#passwordStrengthBar {
+            background: #111827;
+            border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.10);
+        }
+        QProgressBar#passwordStrengthBar::chunk {
+            background-color: #10b981;
+            border-radius: 4px;
         }
 
         QLabel#footerText { color: #8b8b90; font-size: 12px; }

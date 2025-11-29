@@ -6,7 +6,7 @@
 class PasswordAnalyzer
 {
 public:
-    enum class Category{ None,VeryWeak,Weak,Fair,Strong,VeryStrong};
+    enum class Category{None,VeryWeak,Weak,Fair,FairlyStrong,Strong,VeryStrong};
 
     PasswordAnalyzer();
 
