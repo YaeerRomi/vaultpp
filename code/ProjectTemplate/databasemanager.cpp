@@ -49,7 +49,8 @@ bool DatabaseManager::createTables() {
                          "hashed_password TEXT NOT NULL, "
                          "kdf_salt TEXT NOT NULL,"
                          "failed_login_attempts INTEGER DEFAULT 0,"
-                         "lockout_until TEXT)");
+                         "lockout_until TEXT,"
+                         "max_lockout_duration_secs INTEGER NOT NULL DEFAULT 60)");
 
     if(!ok) qWarning() << "Failed to create users table:" << query.lastError().text();
 
@@ -149,7 +150,7 @@ bool DatabaseManager::updateUser(const User& user) {
 
     QSqlQuery query;
     query.prepare("UPDATE users "
-                  "SET hashed_password = ?, kdf_salt = ? "
+                  "SET hashed_password = ?, kdf_salt = ?,"
                   "WHERE login_id = ?");
 
     query.addBindValue(QString::fromStdString(user.getMasterHash()));
