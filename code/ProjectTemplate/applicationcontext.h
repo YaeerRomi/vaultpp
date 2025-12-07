@@ -11,6 +11,8 @@ public:
 
     // Setters
     void setCurrentUser(const User& user);
+    void clearCurrentUser();
+    void setLockoutSeconds(int seconds);
 
     // Getters
     std::optional<User> getCurrentUser() const;

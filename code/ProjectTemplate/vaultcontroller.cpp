@@ -142,6 +142,15 @@ std::optional<User> VaultController::currentUser() const
     return ctx_->getCurrentUser();
 }
 
+void VaultController::logout()
+{
+    itemMgr_.reset();
+    workingUser_.reset();
+    if (ctx_) {
+        ctx_->clearCurrentUser();
+    }
+}
+
 void VaultController::setWorkingUser(const User& user)
 {
     if (!workingUser_) workingUser_.emplace(user);

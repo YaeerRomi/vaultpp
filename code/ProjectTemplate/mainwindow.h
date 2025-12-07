@@ -13,6 +13,8 @@ class QSlider;
 class QCheckBox;
 class QWidget;
 class QProgressBar;
+class QStackedWidget;
+class QSpinBox;
 
 class ApplicationContext;
 class VaultController;
@@ -47,6 +49,10 @@ private slots:
     void onCloseGeneratorClicked();
     void updatePasswordStrength(const QString &password);
     void onPasswordEditTextChanged(const QString &text);
+    void onProfileChangeMasterClicked();
+    void onProfileSettingsClicked();
+    void onLogoutClicked();
+    void onApplySettingsClicked();
 
     // delete related slots
     void onDeleteClicked();
@@ -59,6 +65,8 @@ private slots:
 private:
     void setupUi();
     void applyStyle();
+    void refreshProfileInfo();
+    void showProfileDetailsPage(QWidget *page, const QString &heading);
     bool inEditMode() const { return editing_; }
     void enterEditMode();
     void exitEditMode(bool saveChanges);
@@ -127,17 +135,41 @@ private:
     // Middle heading so we can change text from "ALL ITEMS" to "PROFILE"
     QLabel *headingLabel_ = nullptr;
 
+    // Middle stack (items list vs profile menu)
+    QStackedWidget *middleStack_ = nullptr;
+    QWidget *itemsListPage_ = nullptr;
+    QWidget *profileListPage_ = nullptr;
+    QLabel *profileUsernameValue_ = nullptr;
+    QLabel *profileMasterValue_ = nullptr;
+    QPushButton *profileChangeMasterBtn_ = nullptr;
+    QPushButton *profileSettingsBtn_ = nullptr;
+    QPushButton *profileLogoutBtn_ = nullptr;
+
     // Detail frames so we can hide/show them
     QFrame *usernameFrame_ = nullptr;
     QFrame *passwordFrame_ = nullptr;
     QFrame *websiteFrame_  = nullptr;
-    QFrame *settingsFrame_ = nullptr;  // new settings card (details pane)
 
     // Settings widgets
     QLineEdit   *currentMasterEdit_  = nullptr;
     QLineEdit   *newMasterEdit_      = nullptr;
     QLineEdit   *confirmMasterEdit_  = nullptr;
     QPushButton *applyMasterPassBtn_ = nullptr;
+
+    // Containers for switching between profile and items views
+    QStackedWidget *detailsStack_ = nullptr;
+    QWidget *itemsPage_ = nullptr;
+    QWidget *profilePage_ = nullptr;
+    QStackedWidget *itemDetailsStack_ = nullptr;
+    QWidget *itemDetailsPage_ = nullptr;
+    QWidget *itemDetailsEmptyPage_ = nullptr;
+    QLabel *profileDetailsHeading_ = nullptr;
+    QStackedWidget *profileDetailsStack_ = nullptr;
+    QWidget *profileDetailsEmptyPage_ = nullptr;
+    QFrame *changeMasterFrame_ = nullptr;
+    QFrame *profileSettingsFrame_ = nullptr;
+    QSpinBox *lockoutDurationSpin_ = nullptr;
+    QPushButton *applySettingsBtn_ = nullptr;
 
     PasswordAnalyzer analyzer_;
 

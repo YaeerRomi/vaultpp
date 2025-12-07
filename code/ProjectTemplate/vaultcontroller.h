@@ -33,6 +33,7 @@ public:
     bool reloadItems();
 
     std::optional<User> currentUser() const;
+    void logout();
 
 private:
     void setWorkingUser(const User& user);

@@ -4,6 +4,7 @@
 #include "item.h"
 #include "vaultcontroller.h"
 #include "passwordgenerator.h"
+#include "logindialog.h"
 
 #include <QHBoxLayout>
 #include <QVBoxLayout>
@@ -15,7 +16,6 @@
 #include <QFrame>
 #include <QSpacerItem>
 #include <QGroupBox>
-#include <QScrollArea>
 #include <QFont>
 #include <QListWidgetItem>
 #include <QApplication>
@@ -26,6 +26,7 @@
 #include <QGroupBox>
 #include <QGridLayout>
 #include <QProgressBar>
+#include <QStackedWidget>
 
 #include <QGraphicsOpacityEffect>
 #include <QPropertyAnimation>
@@ -45,10 +46,19 @@ MainWindow::MainWindow(QWidget *parent, ApplicationContext* ctx, VaultController
     editBtn_(nullptr), saveBtn_(nullptr), cancelBtn_(nullptr), showPassBtn_(nullptr), deleteBtn_(nullptr),
     confirmDeleteBtn_(nullptr), cancelDeleteBtn_(nullptr),
     editing_(false),
-    passwordRevealed_(false), headingLabel_(nullptr), usernameFrame_(nullptr),
-    passwordFrame_(nullptr), websiteFrame_(nullptr),
-    settingsFrame_(nullptr), currentMasterEdit_(nullptr), newMasterEdit_(nullptr),
-    confirmMasterEdit_(nullptr), applyMasterPassBtn_(nullptr)
+    passwordRevealed_(false), headingLabel_(nullptr),
+    middleStack_(nullptr), itemsListPage_(nullptr), profileListPage_(nullptr),
+    profileUsernameValue_(nullptr), profileMasterValue_(nullptr),
+    profileChangeMasterBtn_(nullptr), profileSettingsBtn_(nullptr), profileLogoutBtn_(nullptr),
+    usernameFrame_(nullptr), passwordFrame_(nullptr), websiteFrame_(nullptr),
+    currentMasterEdit_(nullptr), newMasterEdit_(nullptr),
+    confirmMasterEdit_(nullptr), applyMasterPassBtn_(nullptr),
+    detailsStack_(nullptr), itemsPage_(nullptr), profilePage_(nullptr),
+    itemDetailsStack_(nullptr), itemDetailsPage_(nullptr), itemDetailsEmptyPage_(nullptr),
+    profileDetailsHeading_(nullptr), profileDetailsStack_(nullptr),
+    profileDetailsEmptyPage_(nullptr),
+    changeMasterFrame_(nullptr), profileSettingsFrame_(nullptr),
+    lockoutDurationSpin_(nullptr), applySettingsBtn_(nullptr)
 {
     setFixedSize(1220,680);
     setupUi();
@@ -66,8 +76,11 @@ MainWindow::MainWindow(QWidget *parent, ApplicationContext* ctx, VaultController
         }
     }
 
-    if (middleList_->count() > 0) middleList_->setCurrentRow(0);
-    onEntrySelected();
+    refreshProfileInfo();
+
+    if (itemDetailsStack_ && itemDetailsEmptyPage_) {
+        itemDetailsStack_->setCurrentWidget(itemDetailsEmptyPage_);
+    }
 }
 
 void MainWindow::addEntry(const QString &title,
@@ -101,6 +114,10 @@ void MainWindow::onEntrySelected()
 
     QListWidgetItem *it = middleList_->currentItem();
     if (!it) {
+        // no selection -> show empty placeholder
+        if (itemDetailsStack_ && itemDetailsEmptyPage_) {
+            itemDetailsStack_->setCurrentWidget(itemDetailsEmptyPage_);
+        }
         titleLabel_->setText("Select an item");
         usernameLabel_->setText("<no username>");
         passwordLabel_->setText("<no password>");
@@ -125,7 +142,6 @@ void MainWindow::onEntrySelected()
 
     if (title.isEmpty()) title = it->text();
     if (username.isEmpty()) username = QStringLiteral("<username>");
-    if (website.isEmpty()) website = QStringLiteral("<website>");
     if (password.isEmpty()) password = QStringLiteral("<password>");
 
     titleLabel_->setText(title);
@@ -133,10 +149,19 @@ void MainWindow::onEntrySelected()
     // show masked in view by default (unless passwordRevealed_ true)
     passwordLabel_->setText(QString::fromUtf8("••••••••••"));
     websiteLabel_->setText(website);
-    QString ico = title.left(2).toUpper();
-    if (ico.isEmpty()) ico = QStringLiteral("—");
-    iconLabel_->setText(ico);
-    metaLabel_->setText(username);
+    // header subtitle shows website if present
+    if (!website.isEmpty()) {
+        metaLabel_->setText(website);
+        metaLabel_->setVisible(true);
+    } else {
+        metaLabel_->clear();
+        metaLabel_->setVisible(false);
+    }
+
+    // ensure details page is visible now that we have a selection
+    if (itemDetailsStack_ && itemDetailsPage_) {
+        itemDetailsStack_->setCurrentWidget(itemDetailsPage_);
+    }
 
     // If we're in edit mode while selection changed, cancel editing
     if (editing_) exitEditMode(false);
@@ -151,13 +176,19 @@ void MainWindow::onEntrySelected()
 void MainWindow::onNewItemClicked()
 {
     // create a placeholder only in-memory during edit; remove if cancelled
-    addEntry("<untitled>", "", "", "");
+    addEntry("", "", "", "");
     int newRow = middleList_->count() - 1;
     selectEntry(newRow);
+    if (itemDetailsStack_ && itemDetailsPage_) {
+        itemDetailsStack_->setCurrentWidget(itemDetailsPage_);
+    }
     enterEditMode();
     // mark the placeholder so we can remove it if cancel happens
     QListWidgetItem *it = middleList_->item(newRow);
-    if (it) it->setData(Qt::UserRole, QVariant(QStringLiteral("placeholder")));
+    if (it) {
+        it->setText("(new item)");
+        it->setData(Qt::UserRole, QVariant(QStringLiteral("placeholder")));
+    }
 }
 
 void MainWindow::onEditClicked()
@@ -408,6 +439,37 @@ void MainWindow::onPasswordEditTextChanged(const QString &text)
     }
 }
 
+void MainWindow::showProfileDetailsPage(QWidget *page, const QString &heading)
+{
+    if (profileDetailsStack_ && page) {
+        profileDetailsStack_->setCurrentWidget(page);
+    }
+    if (profileDetailsHeading_) {
+        profileDetailsHeading_->setText(heading);
+    }
+}
+
+void MainWindow::refreshProfileInfo()
+{
+    QString username = QStringLiteral("<user>");
+    if (ctx_ && ctx_->getCurrentUser() && !ctx_->getCurrentUser()->getUsername().empty()) {
+        username = QString::fromStdString(ctx_->getCurrentUser()->getUsername());
+    }
+
+    if (profileUsernameValue_) {
+        profileUsernameValue_->setText(username);
+    }
+    if (searchBar_) {
+        searchBar_->setPlaceholderText("Search in " + username);
+    }
+    if (profileMasterValue_) {
+        profileMasterValue_->setText("******");
+    }
+    if (lockoutDurationSpin_ && ctx_) {
+        lockoutDurationSpin_->setValue(ctx_->getLockoutSeconds());
+    }
+}
+
 // --- New inline delete flow ---
 // User clicks trash button while editing -> show inline confirm Delete + Cancel
 void MainWindow::onDeleteClicked()
@@ -480,6 +542,9 @@ void MainWindow::onConfirmDeleteClicked()
         passwordLabel_->setText("<no password>");
         websiteLabel_->setText("<no website>");
         showPassBtn_->setEnabled(false);
+        if (itemDetailsStack_ && itemDetailsEmptyPage_) {
+            itemDetailsStack_->setCurrentWidget(itemDetailsEmptyPage_);
+        }
     }
 }
 
@@ -666,7 +731,15 @@ void MainWindow::exitEditMode(bool saveChanges)
 void MainWindow::onSidebarSelectionChanged(int row)
 {
     // sidebarList_ items: {"Profile", "All Items"}
-    bool profileMode = (row == 0);
+    const bool profileMode = (row == 0);
+
+    // If the user switches away while editing an item, drop back to view mode
+    // so the UI doesn't keep orphaned editors around.
+    if (profileMode && editing_) {
+        exitEditMode(false);
+    }
+
+    refreshProfileInfo();
 
     // Heading text in the middle column
     if (headingLabel_) {
@@ -674,22 +747,95 @@ void MainWindow::onSidebarSelectionChanged(int row)
     }
 
     // Middle list / search / add new: only useful for All Items
-    if (middleList_)  middleList_->setVisible(!profileMode);
+    if (middleStack_ && itemsListPage_ && profileListPage_) {
+        middleStack_->setCurrentWidget(profileMode ? profileListPage_ : itemsListPage_);
+    }
     if (addNewBtn_)   addNewBtn_->setVisible(!profileMode);
     if (searchBar_)   searchBar_->setVisible(!profileMode);
 
-    // Detail cards: hide vault fields in profile mode
-    if (usernameFrame_) usernameFrame_->setVisible(!profileMode);
-    if (passwordFrame_) passwordFrame_->setVisible(!profileMode);
-    if (generatorFrame_) generatorFrame_->setVisible(!profileMode);
-    if (websiteFrame_)  websiteFrame_->setVisible(!profileMode);
-
-    // Settings frame: only visible in profile mode
-    if (settingsFrame_) settingsFrame_->setVisible(profileMode);
+    // Swap the right pane between items and profile pages
+    if (detailsStack_) {
+        if (profileMode && profilePage_) {
+            detailsStack_->setCurrentWidget(profilePage_);
+            showProfileDetailsPage(profileDetailsEmptyPage_, "");
+        } else if (!profileMode && itemsPage_) {
+            detailsStack_->setCurrentWidget(itemsPage_);
+        }
+    }
 
     // When returning to All Items, refresh the details view
     if (!profileMode && middleList_ && middleList_->currentItem()) {
         onEntrySelected();
+    } else if (!profileMode && itemDetailsStack_ && itemDetailsEmptyPage_) {
+        itemDetailsStack_->setCurrentWidget(itemDetailsEmptyPage_);
+    }
+}
+
+void MainWindow::onProfileChangeMasterClicked()
+{
+    showProfileDetailsPage(changeMasterFrame_, "Change Master Password");
+    if (currentMasterEdit_)  currentMasterEdit_->clear();
+    if (newMasterEdit_)      newMasterEdit_->clear();
+    if (confirmMasterEdit_)  confirmMasterEdit_->clear();
+}
+
+void MainWindow::onProfileSettingsClicked()
+{
+    if (lockoutDurationSpin_ && ctx_) {
+        lockoutDurationSpin_->setValue(ctx_->getLockoutSeconds());
+    }
+    showProfileDetailsPage(profileSettingsFrame_, "Settings");
+}
+
+void MainWindow::onApplySettingsClicked()
+{
+    if (!ctx_ || !lockoutDurationSpin_) {
+        return;
+    }
+    ctx_->setLockoutSeconds(lockoutDurationSpin_->value());
+    QMessageBox::information(this, "Settings saved", "Lockout duration updated.");
+    showProfileDetailsPage(profileDetailsEmptyPage_, "");
+}
+
+void MainWindow::onLogoutClicked()
+{
+    if (controller_) {
+        controller_->logout();
+    }
+
+    middleList_->clear();
+    if (itemDetailsStack_ && itemDetailsEmptyPage_) {
+        itemDetailsStack_->setCurrentWidget(itemDetailsEmptyPage_);
+    }
+    onEntrySelected();
+    refreshProfileInfo();
+
+    hide();
+    LoginDialog login(this, ctx_, controller_);
+    const int result = login.exec();
+    if (result == QDialog::Accepted && ctx_ && ctx_->getCurrentUser()) {
+        // reload items for the new user
+        if (auto optUser = ctx_->getCurrentUser()) {
+            middleList_->clear();
+            for (const auto &item : optUser->getItems()) {
+                addEntry(QString::fromStdString(item.getTitle()),
+                         QString::fromStdString(item.getUsername()),
+                         QString::fromStdString(item.getURL()),
+                         QString::fromStdString(item.getPassword()),
+                         item.getId());
+            }
+        }
+        refreshProfileInfo();
+        if (middleList_->count() > 0) {
+            middleList_->setCurrentRow(0);
+            onEntrySelected();
+        }
+        if (sidebarList_) sidebarList_->setCurrentRow(1); // All Items
+        if (detailsStack_ && itemsPage_) detailsStack_->setCurrentWidget(itemsPage_);
+        if (middleStack_ && itemsListPage_) middleStack_->setCurrentWidget(itemsListPage_);
+        show();
+    } else {
+        close();
     }
 }
 
@@ -826,7 +972,10 @@ void MainWindow::onSearchTextChanged(const QString &text)
 
 void MainWindow::setupUi()
 {
-    QString username = QString::fromStdString(ctx_->getCurrentUser()->getUsername());
+    QString username = QStringLiteral("<user>");
+    if (ctx_ && ctx_->getCurrentUser()) {
+        username = QString::fromStdString(ctx_->getCurrentUser()->getUsername());
+    }
 
     QWidget *central = new QWidget(this);
     setCentralWidget(central);
@@ -850,6 +999,9 @@ void MainWindow::setupUi()
     addNewBtn_ = new QPushButton("+ New Item", header);
     addNewBtn_->setObjectName("headerNewBtn");
     headerLayout->addWidget(addNewBtn_);
+
+    // Lock header height so hiding controls doesn't change overall layout height
+    header->setFixedHeight(header->sizeHint().height());
 
     outer->addWidget(header);
 
@@ -909,46 +1061,140 @@ void MainWindow::setupUi()
     headingLabel_->setObjectName("sectionHeading");
     midLayout->addWidget(headingLabel_);
 
-    middleList_ = new QListWidget(middle);
+    middleStack_ = new QStackedWidget(middle);
+    middleStack_->setObjectName("middleStack");
+
+    // Items page (default)
+    itemsListPage_ = new QWidget(middleStack_);
+    QVBoxLayout *itemsListLayout = new QVBoxLayout(itemsListPage_);
+    itemsListLayout->setContentsMargins(0,0,0,0);
+    itemsListLayout->setSpacing(0);
+
+    middleList_ = new QListWidget(itemsListPage_);
     middleList_->setObjectName("middleList");
     middleList_->setSpacing(6);
     middleList_->setSelectionMode(QAbstractItemView::SingleSelection);
-    midLayout->addWidget(middleList_, 1);
+    itemsListLayout->addWidget(middleList_, 1);
+    middleStack_->addWidget(itemsListPage_);
+
+    // Profile page (stacked list)
+    profileListPage_ = new QWidget(middleStack_);
+    QVBoxLayout *profileListLayout = new QVBoxLayout(profileListPage_);
+    profileListLayout->setContentsMargins(0,0,0,0);
+    profileListLayout->setSpacing(8);
+
+    // Username card
+    QFrame *usernameCard = new QFrame(profileListPage_);
+    usernameCard->setObjectName("infoCard");
+    QVBoxLayout *usernameCardLayout = new QVBoxLayout(usernameCard);
+    usernameCardLayout->setSpacing(6);
+    QLabel *usernameLabel = new QLabel("Username", usernameCard);
+    usernameLabel->setObjectName("infoLabel");
+    usernameCardLayout->addWidget(usernameLabel);
+    profileUsernameValue_ = new QLabel("–", usernameCard);
+    profileUsernameValue_->setObjectName("infoValue");
+    usernameCardLayout->addWidget(profileUsernameValue_);
+    profileListLayout->addWidget(usernameCard);
+
+    // Master password card
+    QFrame *masterCard = new QFrame(profileListPage_);
+    masterCard->setObjectName("infoCard");
+    QVBoxLayout *masterCardLayout = new QVBoxLayout(masterCard);
+    masterCardLayout->setSpacing(6);
+    QLabel *masterLabel = new QLabel("MasterPassword", masterCard);
+    masterLabel->setObjectName("infoLabel");
+    masterCardLayout->addWidget(masterLabel);
+    profileMasterValue_ = new QLabel("******", masterCard);
+    profileMasterValue_->setObjectName("infoValue");
+    masterCardLayout->addWidget(profileMasterValue_);
+    profileListLayout->addWidget(masterCard);
+
+    // Action buttons (separate from cards)
+    QWidget *profileButtons = new QWidget(profileListPage_);
+    QVBoxLayout *btnLayout = new QVBoxLayout(profileButtons);
+    btnLayout->setContentsMargins(0,0,0,0);
+    btnLayout->setSpacing(8);
+
+    profileChangeMasterBtn_ = new QPushButton("Change Master Password", profileButtons);
+    profileChangeMasterBtn_->setObjectName("editBtn");
+    profileChangeMasterBtn_->setMinimumHeight(36);
+    btnLayout->addWidget(profileChangeMasterBtn_);
+
+    profileSettingsBtn_ = new QPushButton("Settings", profileButtons);
+    profileSettingsBtn_->setObjectName("editBtn");
+    profileSettingsBtn_->setMinimumHeight(36);
+    btnLayout->addWidget(profileSettingsBtn_);
+
+    profileListLayout->addWidget(profileButtons);
+    profileListLayout->addStretch();
+
+    // Logout anchored at bottom
+    profileLogoutBtn_ = new QPushButton("Logout", profileListPage_);
+    profileLogoutBtn_->setObjectName("cancelBtn");
+    profileLogoutBtn_->setMinimumHeight(36);
+    profileListLayout->addWidget(profileLogoutBtn_);
+
+    middleStack_->addWidget(profileListPage_);
+    middleStack_->setCurrentWidget(itemsListPage_);
+
+    midLayout->addWidget(middleStack_, 1);
 
     rootLayout->addWidget(middle);
 
     // ---------------- Right Details Pane ----------------
-
-    QScrollArea *details = new QScrollArea(central);
-    //QWidget *details = new QWidget(central);
+    QWidget *details = new QWidget(central);
     details->setObjectName("details");
     QVBoxLayout *detLayout = new QVBoxLayout(details);
     detLayout->setContentsMargins(18,18,18,18);
     detLayout->setSpacing(14);
 
-    QWidget *topRow = new QWidget(details);
+    detailsStack_ = new QStackedWidget(details);
+    detailsStack_->setObjectName("detailsStack");
+    detLayout->addWidget(detailsStack_);
+
+    // Page that shows vault items
+    itemsPage_ = new QWidget(detailsStack_);
+    QVBoxLayout *itemsLayout = new QVBoxLayout(itemsPage_);
+    itemsLayout->setContentsMargins(0,0,0,0);
+    itemsLayout->setSpacing(14);
+
+    itemDetailsStack_ = new QStackedWidget(itemsPage_);
+    itemDetailsStack_->setObjectName("itemDetailsStack");
+    itemsLayout->addWidget(itemDetailsStack_, 1);
+
+    itemDetailsEmptyPage_ = new QWidget(itemDetailsStack_);
+    itemDetailsStack_->addWidget(itemDetailsEmptyPage_);
+
+    itemDetailsPage_ = new QWidget(itemDetailsStack_);
+    QVBoxLayout *itemDetailsLayout = new QVBoxLayout(itemDetailsPage_);
+    itemDetailsLayout->setContentsMargins(0,0,0,0);
+    itemDetailsLayout->setSpacing(14);
+
+    QWidget *topRow = new QWidget(itemDetailsPage_);
     QHBoxLayout *topRowLayout = new QHBoxLayout(topRow);
     topRowLayout->setContentsMargins(0,0,0,0);
     topRowLayout->setSpacing(12);
 
     iconLabel_ = new QLabel(topRow);
-    iconLabel_->setFixedSize(88,88);
-    iconLabel_->setText("Lo");
+    iconLabel_->setFixedSize(0,0); // hide icon per new UI
+    iconLabel_->setVisible(false);
     iconLabel_->setAlignment(Qt::AlignCenter);
     iconLabel_->setObjectName("bigIcon");
     topRowLayout->addWidget(iconLabel_);
 
     // Title area: label + edit (stacked via visibility)
     QVBoxLayout *titleColumn = new QVBoxLayout();
-    titleLabel_ = new QLabel("LondonHydro", topRow);
+    titleLabel_ = new QLabel("", topRow);
     titleLabel_->setObjectName("titleLabel");
     titleEdit_ = new QLineEdit(topRow);
     titleEdit_->setObjectName("titleEdit");
     titleEdit_->setVisible(false);
+    titleEdit_->setPlaceholderText("title");
     titleColumn->addWidget(titleLabel_);
     titleColumn->addWidget(titleEdit_);
-    metaLabel_ = new QLabel(username, topRow);
+    metaLabel_ = new QLabel("", topRow);
     metaLabel_->setObjectName("metaLabel");
+    metaLabel_->setVisible(false);
     titleColumn->addWidget(metaLabel_);
     topRowLayout->addLayout(titleColumn);
 
@@ -993,10 +1239,10 @@ void MainWindow::setupUi()
     topRowLayout->addWidget(confirmDeleteBtn_);
     topRowLayout->addWidget(cancelDeleteBtn_);
 
-    detLayout->addWidget(topRow);
+    itemDetailsLayout->addWidget(topRow);
 
     // username card: label + editor (shared height)
-    usernameFrame_ = new QFrame(details);
+    usernameFrame_ = new QFrame(itemDetailsPage_);
     usernameFrame_->setObjectName("infoCard");
     QVBoxLayout *uLayout = new QVBoxLayout(usernameFrame_);
     uLayout->setSpacing(8);
@@ -1019,6 +1265,7 @@ void MainWindow::setupUi()
     usernameEdit_ = new QLineEdit(uContentRow);
     usernameEdit_->setObjectName("usernameEdit");
     usernameEdit_->setVisible(false);
+    usernameEdit_->setPlaceholderText("username");
     usernameEdit_->setMinimumHeight(28);
     usernameEdit_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
@@ -1026,10 +1273,10 @@ void MainWindow::setupUi()
     uRowLayout->addWidget(usernameEdit_, 1);
 
     uLayout->addWidget(uContentRow);
-    detLayout->addWidget(usernameFrame_);
+    itemDetailsLayout->addWidget(usernameFrame_);
 
     // password card: label + editor + eye (shared height)
-    passwordFrame_ = new QFrame(details);
+    passwordFrame_ = new QFrame(itemDetailsPage_);
     passwordFrame_->setObjectName("infoCard");
     QVBoxLayout *pwLayoutOuter = new QVBoxLayout(passwordFrame_);
     pwLayoutOuter->setSpacing(8);
@@ -1053,6 +1300,7 @@ void MainWindow::setupUi()
     passwordEdit_->setObjectName("passwordEdit");
     passwordEdit_->setEchoMode(QLineEdit::Password);
     passwordEdit_->setVisible(false);
+    passwordEdit_->setPlaceholderText("password");
     passwordEdit_->setMinimumHeight(28);
     passwordEdit_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
@@ -1100,10 +1348,10 @@ void MainWindow::setupUi()
     pwLayoutOuter->addWidget(passwordStrengthRow_);
     // --- end strength row ---
 
-    detLayout->addWidget(passwordFrame_);
+    itemDetailsLayout->addWidget(passwordFrame_);
 
     // --- Password generator controls (length + categories) ---
-    generatorFrame_ = new QFrame(details);
+    generatorFrame_ = new QFrame(itemDetailsPage_);
     generatorFrame_->setObjectName("infoCard");
     generatorFrame_->setVisible(false); // hidden by default
 
@@ -1178,11 +1426,11 @@ void MainWindow::setupUi()
     genGrid->addWidget(checkRow, 1, 0, 1, 3);
 
     genOuterLayout->addWidget(genContentRow);
-    detLayout->addWidget(generatorFrame_);
+    itemDetailsLayout->addWidget(generatorFrame_);
     // --- end password generator controls ---
 
     // website card: label + editor
-    websiteFrame_ = new QFrame(details);
+    websiteFrame_ = new QFrame(itemDetailsPage_);
     websiteFrame_->setObjectName("infoCard");
     QVBoxLayout *wLayout = new QVBoxLayout(websiteFrame_);
     QLabel *wLabel = new QLabel("website", websiteFrame_);
@@ -1193,72 +1441,131 @@ void MainWindow::setupUi()
     websiteEdit_ = new QLineEdit(websiteFrame_);
     websiteEdit_->setObjectName("websiteEdit");
     websiteEdit_->setVisible(false);
+    websiteEdit_->setPlaceholderText("website");
     wLayout->addWidget(websiteLabel_);
     wLayout->addWidget(websiteEdit_);
-    detLayout->addWidget(websiteFrame_);
+    itemDetailsLayout->addWidget(websiteFrame_);
 
-    // --- Settings frame (hidden unless "Profile" selected) ---
-    settingsFrame_ = new QFrame(details);
-    settingsFrame_->setObjectName("infoCard");
-    settingsFrame_->setVisible(false);  // start hidden
+    itemDetailsLayout->addStretch();
+    itemDetailsStack_->addWidget(itemDetailsPage_);
+    itemDetailsStack_->setCurrentWidget(itemDetailsEmptyPage_);
 
-    QVBoxLayout *sLayout = new QVBoxLayout(settingsFrame_);
-    sLayout->setContentsMargins(8,8,8,8);
-    sLayout->setSpacing(8);
+    itemsLayout->addStretch();
 
-    QLabel *settingsTitle = new QLabel("Settings", settingsFrame_);
-    settingsTitle->setObjectName("infoLabel");
-    sLayout->addWidget(settingsTitle);
+    // --- Profile detail stack (change master password, settings) ---
+    profilePage_ = new QWidget(detailsStack_);
+    QVBoxLayout *profileLayout = new QVBoxLayout(profilePage_);
+    profileLayout->setContentsMargins(0,0,0,0);
+    profileLayout->setSpacing(14);
 
-    QLabel *settingsUserLabel = new QLabel("Signed in as " + username, settingsFrame_);
-    settingsUserLabel->setObjectName("infoValue");
-    sLayout->addWidget(settingsUserLabel);
+    profileDetailsHeading_ = new QLabel("", profilePage_);
+    profileDetailsHeading_->setObjectName("sectionHeading");
+    profileLayout->addWidget(profileDetailsHeading_);
 
-    QLabel *currentLabel = new QLabel("Current master password", settingsFrame_);
+    profileDetailsStack_ = new QStackedWidget(profilePage_);
+    profileDetailsStack_->setObjectName("profileDetailsStack");
+    profileLayout->addWidget(profileDetailsStack_);
+
+    // Empty placeholder until a profile action is chosen
+    profileDetailsEmptyPage_ = new QWidget(profilePage_);
+    profileDetailsStack_->addWidget(profileDetailsEmptyPage_);
+
+    // Change master password page
+    changeMasterFrame_ = new QFrame(profilePage_);
+    changeMasterFrame_->setObjectName("infoCard");
+    changeMasterFrame_->setVisible(true);
+
+    QVBoxLayout *cmLayout = new QVBoxLayout(changeMasterFrame_);
+    cmLayout->setContentsMargins(8,8,8,8);
+    cmLayout->setSpacing(8);
+
+    QLabel *cmTitle = new QLabel("Change master password", changeMasterFrame_);
+    cmTitle->setObjectName("infoLabel");
+    cmLayout->addWidget(cmTitle);
+
+    QLabel *currentLabel = new QLabel("Current master password", changeMasterFrame_);
     currentLabel->setObjectName("infoLabel");
-    sLayout->addWidget(currentLabel);
+    cmLayout->addWidget(currentLabel);
 
-    currentMasterEdit_ = new QLineEdit(settingsFrame_);
+    currentMasterEdit_ = new QLineEdit(changeMasterFrame_);
     currentMasterEdit_->setObjectName("passwordEdit");
     currentMasterEdit_->setEchoMode(QLineEdit::Password);
-    sLayout->addWidget(currentMasterEdit_);
+    cmLayout->addWidget(currentMasterEdit_);
 
-    QLabel *newLabel = new QLabel("New master password", settingsFrame_);
+    QLabel *newLabel = new QLabel("New master password", changeMasterFrame_);
     newLabel->setObjectName("infoLabel");
-    sLayout->addWidget(newLabel);
+    cmLayout->addWidget(newLabel);
 
-    newMasterEdit_ = new QLineEdit(settingsFrame_);
+    newMasterEdit_ = new QLineEdit(changeMasterFrame_);
     newMasterEdit_->setObjectName("passwordEdit");
     newMasterEdit_->setEchoMode(QLineEdit::Password);
-    sLayout->addWidget(newMasterEdit_);
+    cmLayout->addWidget(newMasterEdit_);
 
-    QLabel *confirmLabel = new QLabel("Confirm new password", settingsFrame_);
+    QLabel *confirmLabel = new QLabel("Confirm new password", changeMasterFrame_);
     confirmLabel->setObjectName("infoLabel");
-    sLayout->addWidget(confirmLabel);
+    cmLayout->addWidget(confirmLabel);
 
-    confirmMasterEdit_ = new QLineEdit(settingsFrame_);
+    confirmMasterEdit_ = new QLineEdit(changeMasterFrame_);
     confirmMasterEdit_->setObjectName("passwordEdit");
     confirmMasterEdit_->setEchoMode(QLineEdit::Password);
-    sLayout->addWidget(confirmMasterEdit_);
+    cmLayout->addWidget(confirmMasterEdit_);
 
-    QWidget *settingsButtonsRow = new QWidget(settingsFrame_);
-    QHBoxLayout *settingsButtonsLayout = new QHBoxLayout(settingsButtonsRow);
-    settingsButtonsLayout->setContentsMargins(0,0,0,0);
-    settingsButtonsLayout->setSpacing(8);
+    QWidget *cmButtonsRow = new QWidget(changeMasterFrame_);
+    QHBoxLayout *cmButtonsLayout = new QHBoxLayout(cmButtonsRow);
+    cmButtonsLayout->setContentsMargins(0,0,0,0);
+    cmButtonsLayout->setSpacing(8);
 
-    applyMasterPassBtn_ = new QPushButton("Save", settingsButtonsRow);
+    applyMasterPassBtn_ = new QPushButton("Save", cmButtonsRow);
     applyMasterPassBtn_->setObjectName("saveBtn");
-    settingsButtonsLayout->addWidget(applyMasterPassBtn_);
+    cmButtonsLayout->addWidget(applyMasterPassBtn_);
 
-    QPushButton *cancelSettingsBtn = new QPushButton("Cancel", settingsButtonsRow);
-    cancelSettingsBtn->setObjectName("cancelBtn");
-    settingsButtonsLayout->addWidget(cancelSettingsBtn);
+    QPushButton *cancelChangeMasterBtn = new QPushButton("Cancel", cmButtonsRow);
+    cancelChangeMasterBtn->setObjectName("cancelBtn");
+    cmButtonsLayout->addWidget(cancelChangeMasterBtn);
 
-    settingsButtonsLayout->addStretch();
-    sLayout->addWidget(settingsButtonsRow);
+    cmButtonsLayout->addStretch();
+    cmLayout->addWidget(cmButtonsRow);
 
-    detLayout->addWidget(settingsFrame_);
-    // --- end settings frame ---
+    // Settings page (lockout, etc.)
+    profileSettingsFrame_ = new QFrame(profilePage_);
+    profileSettingsFrame_->setObjectName("infoCard");
+    profileSettingsFrame_->setVisible(true);
+
+    QVBoxLayout *psLayout = new QVBoxLayout(profileSettingsFrame_);
+    psLayout->setContentsMargins(8,8,8,8);
+    psLayout->setSpacing(8);
+
+    QLabel *settingsTitle = new QLabel("Settings", profileSettingsFrame_);
+    settingsTitle->setObjectName("infoLabel");
+    psLayout->addWidget(settingsTitle);
+
+    QLabel *lockoutLabel = new QLabel("Lockout duration (Default 60 sec)", profileSettingsFrame_);
+    lockoutLabel->setObjectName("infoLabel");
+    psLayout->addWidget(lockoutLabel);
+
+    lockoutDurationSpin_ = new QSpinBox(profileSettingsFrame_);
+    lockoutDurationSpin_->setRange(10, 3600);
+    if (ctx_) {
+        lockoutDurationSpin_->setValue(ctx_->getLockoutSeconds());
+    } else {
+        lockoutDurationSpin_->setValue(60);
+    }
+    psLayout->addWidget(lockoutDurationSpin_);
+
+    applySettingsBtn_ = new QPushButton("Apply", profileSettingsFrame_);
+    applySettingsBtn_->setObjectName("saveBtn");
+    psLayout->addWidget(applySettingsBtn_);
+    psLayout->addStretch();
+
+    profileDetailsStack_->addWidget(changeMasterFrame_);
+    profileDetailsStack_->addWidget(profileSettingsFrame_);
+
+    // start with empty page until user clicks an action
+    showProfileDetailsPage(profileDetailsEmptyPage_, "");
+    profileLayout->addStretch();
+    detailsStack_->addWidget(itemsPage_);
+    detailsStack_->addWidget(profilePage_);
+    detailsStack_->setCurrentWidget(itemsPage_);
 
     rootLayout->addWidget(details, 1);
 
@@ -1296,13 +1603,18 @@ void MainWindow::setupUi()
     connect(applyMasterPassBtn_, &QPushButton::clicked,
             this, &MainWindow::onChangeMasterPasswordClicked);
 
-    // Cancel in settings: clear fields and go back to All Items
-    connect(cancelSettingsBtn, &QPushButton::clicked, [this]() {
+    // Cancel change master password: clear fields
+    connect(cancelChangeMasterBtn, &QPushButton::clicked, [this]() {
         if (currentMasterEdit_)  currentMasterEdit_->clear();
         if (newMasterEdit_)      newMasterEdit_->clear();
         if (confirmMasterEdit_)  confirmMasterEdit_->clear();
-        if (sidebarList_)        sidebarList_->setCurrentRow(1); // "All Items"
     });
+
+    // Profile actions
+    connect(profileChangeMasterBtn_, &QPushButton::clicked, this, &MainWindow::onProfileChangeMasterClicked);
+    connect(profileSettingsBtn_, &QPushButton::clicked, this, &MainWindow::onProfileSettingsClicked);
+    connect(profileLogoutBtn_, &QPushButton::clicked, this, &MainWindow::onLogoutClicked);
+    connect(applySettingsBtn_, &QPushButton::clicked, this, &MainWindow::onApplySettingsClicked);
 }
 
 void MainWindow::applyStyle()
@@ -1379,6 +1691,9 @@ void MainWindow::applyStyle()
             padding: 10px;
             margin-bottom: 6px;
             border-radius: 8px;
+        }
+        QListWidget#middleList::item:hover {
+            background: rgba(3,100,211,0.08);
         }
         QListWidget#middleList::item:selected {
             background: rgba(3,100,211,0.14);
