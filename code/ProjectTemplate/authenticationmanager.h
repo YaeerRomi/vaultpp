@@ -31,7 +31,8 @@ private:
 
     LoginResult handleFailedLoginAttempt(const std::string& username,
                                          int currentAttempts,
-                                         const QDateTime& now);
+                                         const QDateTime& now,
+                                         int persistedLockoutSeconds);
     void resetUserLockout(const std::string& username);
 };
 

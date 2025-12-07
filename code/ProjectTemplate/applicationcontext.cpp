@@ -17,9 +17,9 @@ void ApplicationContext::clearCurrentUser() {
 }
 
 void ApplicationContext::setLockoutSeconds(int seconds) {
-    lockoutSeconds = seconds;
+    currentUser.setLockoutSeconds(seconds);
 }
 
 int ApplicationContext::getMaxLoginAttemps() const {return maxLoginAttempts;}
 
-int ApplicationContext::getLockoutSeconds() const {return lockoutSeconds;}
+int ApplicationContext::getLockoutSeconds() const {return currentUser.getLockoutSeconds();}

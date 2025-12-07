@@ -14,7 +14,7 @@ LoginDialog::LoginDialog(QWidget* parent, ApplicationContext* ctx, VaultControll
     : QDialog(parent), ctx_(ctx), controller_(controller)
 {
     setupUi();
-    setWindowTitle("ENCRYP — LOGIN / SIGN-UP");
+    setWindowTitle("VAULT++ — LOGIN / SIGN-UP");
     setFixedSize(420, 240);
 
     // Apply light palette consistent with the main app
@@ -76,7 +76,7 @@ bool LoginDialog::isSignupMode() const {
 
 void LoginDialog::setupUi() {
     QVBoxLayout* main = new QVBoxLayout(this);
-    titleLabel_ = new QLabel("WLECOME TO ENCRYP", this);
+    titleLabel_ = new QLabel("WLECOME TO VAULT++", this);
     titleLabel_->setStyleSheet("font-size:18px;font-weight:600;color:#2B5D6B;");
     main->addWidget(titleLabel_, 0, Qt::AlignHCenter);
 
@@ -120,12 +120,12 @@ void LoginDialog::setupUi() {
 
 void LoginDialog::updateUiForMode() {
     if (signupMode_) {
-        titleLabel_->setText("CREATE A ENCRYP ACCOUNT");
+        titleLabel_->setText("CREATE A VAULT++ ACCOUNT");
         confirmPasswordEdit_->show();
         submitButton_->setText("Sign-up");
         toggleModeButton_->setText("Login");
     } else {
-        titleLabel_->setText("WELCOME TO ENCRYP");
+        titleLabel_->setText("WELCOME TO VAULT++");
         confirmPasswordEdit_->hide();
         submitButton_->setText("Login");
         toggleModeButton_->setText("Sign-up");

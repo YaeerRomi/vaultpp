@@ -47,6 +47,11 @@ AuthenticationManager::LoginResult AuthenticationManager::isValidLogin(const std
     if (m_enc->verifyMasterPassword(user.getMasterHash(), password)) {
         // Successful login
         m_db->resetLockoutState(username);
+
+        if (m_ctx) {
+            m_ctx->setCurrentUser(user);
+        }
+
         result.success = true;
         result.message = "Login successful.";
         int maxAttempts = m_ctx ? m_ctx->getMaxLoginAttemps() : 0;
@@ -55,16 +60,24 @@ AuthenticationManager::LoginResult AuthenticationManager::isValidLogin(const std
     }
 
     // Failed login
-    return handleFailedLoginAttempt(username, state.failedAttempts, now);
+    return handleFailedLoginAttempt(username,
+                                    state.failedAttempts,
+                                    now,
+                                    user.getLockoutSeconds());
 }
 
-AuthenticationManager::LoginResult AuthenticationManager::handleFailedLoginAttempt(const std::string& username, int currentAttempts, const QDateTime& now) {
+AuthenticationManager::LoginResult AuthenticationManager::handleFailedLoginAttempt(const std::string& username,
+                                                                                   int currentAttempts,
+                                                                                   const QDateTime& now,
+                                                                                   int persistedLockoutSeconds) {
     LoginResult result;
     int attempts = currentAttempts + 1;
     m_db->updateFailedLoginAttempts(username, attempts);
 
     int maxAttempts = m_ctx ? m_ctx->getMaxLoginAttemps() : 3;
-    int lockoutSeconds = m_ctx ? m_ctx->getLockoutSeconds() : 60;
+    int lockoutSeconds = persistedLockoutSeconds > 0
+            ? persistedLockoutSeconds
+            : (m_ctx ? m_ctx->getLockoutSeconds() : 60);
 
     if (attempts >= maxAttempts) {
         QDateTime lockoutUntil = now.addSecs(lockoutSeconds);

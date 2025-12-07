@@ -789,11 +789,22 @@ void MainWindow::onProfileSettingsClicked()
 
 void MainWindow::onApplySettingsClicked()
 {
-    if (!ctx_ || !lockoutDurationSpin_) {
+    if (!controller_ || !lockoutDurationSpin_) {
         return;
     }
-    ctx_->setLockoutSeconds(lockoutDurationSpin_->value());
-    QMessageBox::information(this, "Settings saved", "Lockout duration updated.");
+
+    const int seconds = lockoutDurationSpin_->value();
+
+    if (!controller_->changeCurrentUserLockoutSeconds(seconds)) {
+        QMessageBox::warning(this,
+                             "Error",
+                             "Failed to update lockout duration in the database.");
+        return;
+    }
+
+    QMessageBox::information(this,
+                             "Settings saved",
+                             "Lockout duration updated.");
     showProfileDetailsPage(profileDetailsEmptyPage_, "");
 }
 

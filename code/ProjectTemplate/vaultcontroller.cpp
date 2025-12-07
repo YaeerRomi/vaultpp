@@ -95,6 +95,33 @@ bool VaultController::changeMasterPassword(const std::string &currentPw, const s
     return true;
 }
 
+bool VaultController::changeCurrentUserLockoutSeconds(int seconds)
+{
+    if (seconds <= 0) {
+        return false;
+    }
+
+    auto maybeUser = ctx_->getCurrentUser();
+    if (!maybeUser.has_value()) {
+        qWarning() << "No current user in ApplicationContext.";
+        return false;
+    }
+
+    User user = maybeUser.value();
+    user.setLockoutSeconds(seconds);
+
+    // Persist to DB
+    if (!db_->updateUser(user)) {
+        qWarning() << "Failed to persist lockout seconds for user"
+                   << QString::fromStdString(user.getUsername());
+        return false;
+    }
+
+    // Update ApplicationContext copy
+    ctx_->setCurrentUser(user);
+    return true;
+}
+
 int VaultController::createItem(const Item& item)
 {
     ensureItemManager();

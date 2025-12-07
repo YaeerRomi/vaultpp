@@ -3,6 +3,7 @@
 #include "databasemanager.h"
 #include "encryptionmanager.h"
 #include "applicationcontext.h"
+#include "userfactory.h"
 
 #include <algorithm>
 #include <iostream>
@@ -21,16 +22,17 @@ UserManager::UserManager(ApplicationContext& ctx, DatabaseManager* db, Encryptio
  * - Return true on success, false otherwise
  */
 bool UserManager::LoadUser(const User &user) {
-    if (!m_db) return false;
+    if (!m_db || !m_enc) return false;
 
     // fetch from DB by username
     auto opt = m_db->getUser(user.getUsername());
     if (!opt.has_value()) return false;
-    std::string masterHash = opt->getMasterHash();
-    opt->setKey(m_enc->deriveKeyFromMasterPasswordB64(masterHash, opt->getKdfSalt()));
+
+    UserFactory factory(*m_enc);
+    User hydrated = factory.hydrateFromDatabaseRecord(*opt);
 
     // set the fully-populated user into application context
-    m_ctx.setCurrentUser(*opt);
+    m_ctx.setCurrentUser(std::move(hydrated));
     return true;
 }
 
@@ -71,20 +73,14 @@ bool UserManager::CreateUser(const std::string &username, const std::string &mas
     // (1) check duplicate
     if (m_db->getUser(username).has_value()) return false;
 
-    // (2) derive / hash master password using EncryptionManager
-    std::string masterHash = m_enc->hashMasterPassword(masterPassword);
-
-    // (3) construct User and persist
-    User u(username, masterHash, m_enc->generateKdfSalt());
-
-
-    u.setKey(m_enc->deriveKeyFromMasterPasswordB64(masterHash, u.getKdfSalt()));
-    std::cout << "Key: "<< u.getKey() << std::endl;
+    UserFactory factory(*m_enc);
+    User newUser = factory.createNewUser(username, masterPassword);
+    std::cout << "Key: " << newUser.getKey() << std::endl;
 
     // Note: DatabaseManager::insertUser currently returns void in your header.
     // We call it and then verify via getUser. If you later change insertUser to return bool,
     // you can check that directly instead of re-querying.
-    m_db->insertUser(u);
+    m_db->insertUser(newUser);
 
     // verify insert succeeded by reloading from DB
     auto opt = m_db->getUser(username);
@@ -93,8 +89,10 @@ bool UserManager::CreateUser(const std::string &username, const std::string &mas
         return false;
     }
 
+    User hydrated = factory.hydrateFromDatabaseRecord(*opt);
+
     // set current user to the DB record
-    m_ctx.setCurrentUser(*opt);
+    m_ctx.setCurrentUser(std::move(hydrated));
     return true;
 }
 
@@ -191,41 +189,9 @@ void UserManager::removeItemInUser(const Item &item) {
     m_ctx.setCurrentUser(std::move(user));
 }
 
-bool UserManager::addItemtoList(Item &newItem) {
-    // get const-ref to optional
-    const auto &optUser = m_ctx.getCurrentUser();
-    if (!optUser) return false; // no current user
-
-    // copy user so we can mutate it
-    User user = *optUser; // copy of stored user
-
-    // Persist item first if DB is available
-    if (m_db) {
-        int createdId = m_db->insertItem(user, newItem);
-        if (createdId == 0) return false;
-        newItem.setId(createdId); // set id on item
-    }
-
-    // Insert into user's item list in case-sensitive ASCII order
-    std::vector<Item> items = user.getItems();
-
-    auto cmp = [](const Item &a, const Item &b) {
-        return a.getTitle() < b.getTitle();
-    };
-
-    auto it = std::lower_bound(items.begin(), items.end(), newItem, cmp);
-    items.insert(it, newItem);
-
-    // write back into application context
-    user.setItems(items);
-    m_ctx.setCurrentUser(std::move(user));
-
-    return true;
-}
-
 bool UserManager::changeMasterPassword(
-                                       const std::string &currentPlain,
-                                       const std::string &newPlain)
+    const std::string &currentPlain,
+    const std::string &newPlain)
 {
     if (!m_db || !m_enc) return false;
 
@@ -263,5 +229,41 @@ bool UserManager::changeMasterPassword(
     }
 
     m_ctx.setCurrentUser(user);
+    return true;
+}
+
+void UserManager::setLockoutSeconds(int seconds){
+    m_ctx.setLockoutSeconds(seconds);
+}
+
+bool UserManager::addItemtoList(Item &newItem) {
+    // get const-ref to optional
+    const auto &optUser = m_ctx.getCurrentUser();
+    if (!optUser) return false; // no current user
+
+    // copy user so we can mutate it
+    User user = *optUser; // copy of stored user
+
+    // Persist item first if DB is available
+    if (m_db) {
+        int createdId = m_db->insertItem(user, newItem);
+        if (createdId == 0) return false;
+        newItem.setId(createdId); // set id on item
+    }
+
+    // Insert into user's item list in case-sensitive ASCII order
+    std::vector<Item> items = user.getItems();
+
+    auto cmp = [](const Item &a, const Item &b) {
+        return a.getTitle() < b.getTitle();
+    };
+
+    auto it = std::lower_bound(items.begin(), items.end(), newItem, cmp);
+    items.insert(it, newItem);
+
+    // write back into application context
+    user.setItems(items);
+    m_ctx.setCurrentUser(std::move(user));
+
     return true;
 }

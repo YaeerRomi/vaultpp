@@ -30,7 +30,7 @@ public:
     //void ComputeUserLockout(const std::string &username);
 
     //void setMaxLoginAttempts(int n);
-    //void setLockoutSeconds(int seconds);
+    void setLockoutSeconds(int seconds);
 
     bool addItemtoList(Item &newItem);
 

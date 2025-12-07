@@ -32,6 +32,7 @@ SOURCES += \
         passwordanalyzer.cpp \
         passwordgenerator.cpp \
         user.cpp \
+        userfactory.cpp \
         usermanager.cpp \
         vaultcontroller.cpp
 
@@ -47,6 +48,7 @@ HEADERS += \
     passwordanalyzer.h \
     passwordgenerator.h \
     user.h \
+    userfactory.h \
     usermanager.h \
     vaultcontroller.h
 

@@ -26,6 +26,7 @@ public:
     AuthenticationManager::LoginResult login(const std::string& username, const std::string& password);
     bool signup(const std::string& username, const std::string& password);
     bool changeMasterPassword(const std::string &currentPw, const std::string &newPw);
+    bool changeCurrentUserLockoutSeconds(int seconds);
 
     int createItem(const Item& item);
     bool updateItem(const Item& item);

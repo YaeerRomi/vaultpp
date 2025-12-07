@@ -97,7 +97,10 @@ std::optional<User> DatabaseManager::getUser(const std::string& login_id) {
     }
 
     QSqlQuery query;
-    query.prepare("SELECT login_id, hashed_password, kdf_salt FROM users WHERE login_id = ?");
+    query.prepare(
+        "SELECT login_id, hashed_password, kdf_salt, max_lockout_duration_secs "
+        "FROM users WHERE login_id = ?"
+        );
     query.addBindValue(QString::fromStdString(login_id));
 
     std::cout << "Username: " << login_id << std::endl;
@@ -113,6 +116,10 @@ std::optional<User> DatabaseManager::getUser(const std::string& login_id) {
         user.setUsername(query.value(0).toString().toStdString());
         user.setMasterHash(query.value(1).toString().toStdString());
         user.setKdfSalt(query.value(2).toString().toStdString());
+
+        // 🔑 load lockout duration from DB
+        user.setLockoutSeconds(query.value(3).toInt());
+
         if (openedHere) close();
         return user;
     }
@@ -150,11 +157,12 @@ bool DatabaseManager::updateUser(const User& user) {
 
     QSqlQuery query;
     query.prepare("UPDATE users "
-                  "SET hashed_password = ?, kdf_salt = ?,"
+                  "SET hashed_password = ?, kdf_salt = ?, max_lockout_duration_secs = ? "
                   "WHERE login_id = ?");
 
     query.addBindValue(QString::fromStdString(user.getMasterHash()));
     query.addBindValue(QString::fromStdString(user.getKdfSalt()));
+    query.addBindValue(user.getLockoutSeconds());
     query.addBindValue(QString::fromStdString(user.getUsername()));
 
     if (!query.exec()) {

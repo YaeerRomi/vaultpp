@@ -18,6 +18,7 @@ public:
     int getAttempts() const;
     bool getLocked() const;
     const std::vector<Item>& getItems() const;
+    int getLockoutSeconds() const;
 
     // setters
     void setUsername(const std::string& u);
@@ -27,6 +28,7 @@ public:
     void setAttempts(int a);
     void setLocked(bool l);
     void setItems(const std::vector<Item>& items);
+    void setLockoutSeconds(int s);
 
 private:
     std::string m_username;
@@ -36,6 +38,7 @@ private:
     int m_attempts{0};
     bool m_locked{false};
     std::vector<Item> m_items;
+    int m_lockoutSeconds{60};
 };
 
 
