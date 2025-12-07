@@ -3,7 +3,7 @@
 ApplicationContext::ApplicationContext(const User& user)
     : currentUser(user),
     maxLoginAttempts(3),
-    lockoutSeconds(60)
+    lockoutSeconds(900)
 {}
 
 std::optional<User> ApplicationContext::getCurrentUser() const {return currentUser;}

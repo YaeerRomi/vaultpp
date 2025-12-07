@@ -23,18 +23,31 @@ VaultController::VaultController(ApplicationContext* ctx,
       userMgr_(userMgr)
 { }
 
-bool VaultController::login(const std::string& username, const std::string& password)
+AuthenticationManager::LoginResult VaultController::login(const std::string& username, const std::string& password)
 {
-    if (!auth_ || !userMgr_) return false;
+    AuthenticationManager::LoginResult result;
+    if (!auth_ || !userMgr_) {
+        result.message = "Internal error: missing services.";
+        return result;
+    }
 
-    if (!auth_->isValidLogin(username, password)) return false;
+    result = auth_->isValidLogin(username, password);
+    if (!result.success) return result;
 
     User lookup;
     lookup.setUsername(username);
-    if (!userMgr_->LoadUser(lookup)) return false;
+    if (!userMgr_->LoadUser(lookup)) {
+        result.success = false;
+        result.message = "Failed to load user.";
+        return result;
+    }
 
     refreshWorkingUserFromContext();
-    if (!workingUser_) return false;
+    if (!workingUser_) {
+        result.success = false;
+        result.message = "Failed to set working user.";
+        return result;
+    }
 
     ensureItemManager();
     if (itemMgr_ && !itemMgr_->loadItems()) {
@@ -42,7 +55,8 @@ bool VaultController::login(const std::string& username, const std::string& pass
     }
 
     syncContextFromWorkingUser();
-    return true;
+    result.success = true;
+    return result;
 }
 
 bool VaultController::signup(const std::string& username, const std::string& password)

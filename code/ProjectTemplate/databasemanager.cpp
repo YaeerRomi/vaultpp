@@ -48,7 +48,8 @@ bool DatabaseManager::createTables() {
                          "login_id TEXT NOT NULL UNIQUE, "
                          "hashed_password TEXT NOT NULL, "
                          "kdf_salt TEXT NOT NULL,"
-                         "attempts INTEGER NOT NULl DEFAULT 0);");
+                         "failed_login_attempts INTEGER DEFAULT 0,"
+                         "lockout_until TEXT)");
 
     if(!ok) qWarning() << "Failed to create users table:" << query.lastError().text();
 
@@ -224,6 +225,99 @@ bool DatabaseManager::deleteItemById(const User& user, int id, const Item& item)
 
     if (openedHere) close();
     return true;
+}
+
+DatabaseManager::LockoutState DatabaseManager::getLockoutState(const std::string& login_id) {
+    LockoutState state;
+    bool openedHere = false;
+    if (!m_db.isOpen()) {
+        if (!open()) return state;
+        openedHere = true;
+    }
+
+    QSqlQuery query;
+    query.prepare("SELECT failed_login_attempts, lockout_until FROM users WHERE login_id = ?");
+    query.addBindValue(QString::fromStdString(login_id));
+
+    if (!query.exec()) {
+        qWarning() << "DatabaseManager::getLockoutState failed:" << query.lastError().text();
+        if (openedHere) close();
+        return state;
+    }
+
+    if (query.next()) {
+        state.failedAttempts = query.value(0).toInt();
+        QString lockoutTimeStr = query.value(1).toString();
+        state.lockoutUntil = QDateTime::fromString(lockoutTimeStr, Qt::ISODate);
+    }
+
+    if (openedHere) close();
+    return state;
+}
+bool DatabaseManager::updateFailedLoginAttempts(const std::string& login_id, int newAttempts) {
+    bool openedHere = false;
+    if (!m_db.isOpen()) {
+        if (!open()) return false;
+        openedHere = true;
+    }
+
+    QSqlQuery query;
+    query.prepare("UPDATE users SET failed_login_attempts = ? WHERE login_id = ?");
+    query.addBindValue(newAttempts);
+    query.addBindValue(QString::fromStdString(login_id));
+
+    if (!query.exec()) {
+        qWarning() << "DatabaseManager::updateFailedLoginAttempts failed:" << query.lastError().text();
+        if (openedHere) close();
+        return false;
+    }
+
+    if (openedHere) close();
+    return true;
+}
+
+bool DatabaseManager::setLockoutTime(const std::string& login_id, const QDateTime& lockout_until) {
+    bool openedHere = false;
+    if (!m_db.isOpen()) {
+        if (!open()) return false;
+        openedHere = true;
+    }
+
+    QSqlQuery query;
+    query.prepare("UPDATE users SET lockout_until = ? WHERE login_id = ?");
+    query.addBindValue(lockout_until.toString(Qt::ISODate));
+    query.addBindValue(QString::fromStdString(login_id));
+
+    if (!query.exec()) {
+        qWarning() << "DatabaseManager::setLockoutTime failed:" << query.lastError().text();
+        if (openedHere) close();
+        return false;
+    }
+
+    if (openedHere) close();
+    return true;
+
+}
+bool DatabaseManager::resetLockoutState(const std::string& login_id) {
+    bool openedHere = false;
+    if (!m_db.isOpen()) {
+        if (!open()) return false;
+        openedHere = true;
+    }
+
+    QSqlQuery query;
+    query.prepare("UPDATE users SET failed_login_attempts = 0, lockout_until = NULL WHERE login_id = ?");
+    query.addBindValue(QString::fromStdString(login_id));
+
+    if (!query.exec()) {
+        qWarning() << "DatabaseManager::resetLockoutState failed:" << query.lastError().text();
+        if (openedHere) close();
+        return false;
+    }
+
+    if (openedHere) close();
+    return true;
+
 }
 
 std::vector<Item> DatabaseManager::getItemsForUser(const User& user) {

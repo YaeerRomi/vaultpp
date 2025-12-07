@@ -8,11 +8,11 @@
 #include "user.h"
 #include "item.h"
 #include "itemmanager.h"
+#include "authenticationmanager.h"
 
 class ApplicationContext;
 class DatabaseManager;
 class EncryptionManager;
-class AuthenticationManager;
 class UserManager;
 class VaultController
 {
@@ -23,7 +23,7 @@ public:
                 AuthenticationManager* auth,
                 UserManager* userMgr);
 
-    bool login(const std::string& username, const std::string& password);
+    AuthenticationManager::LoginResult login(const std::string& username, const std::string& password);
     bool signup(const std::string& username, const std::string& password);
 
     int createItem(const Item& item);

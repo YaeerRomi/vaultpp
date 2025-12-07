@@ -2,23 +2,80 @@
 
 #include "databasemanager.h"
 #include "encryptionmanager.h"
+#include "applicationcontext.h"
 #include "user.h"
 #include <iostream>
+#include <algorithm>
 
-AuthenticationManager::AuthenticationManager(DatabaseManager* db, EncryptionManager* enc)
-    : m_db(db), m_enc(enc)
+AuthenticationManager::AuthenticationManager(DatabaseManager* db, EncryptionManager* enc, ApplicationContext* ctx)
+    : m_db(db), m_enc(enc), m_ctx(ctx)
 { }
 
-bool AuthenticationManager::isValidLogin(const std::string &username, const std::string &password) const {
-    //Need both DB and EncryptionManager available
-    if (!m_db || !m_enc) return false;
+AuthenticationManager::LoginResult AuthenticationManager::isValidLogin(const std::string &username, const std::string &password) {
+    LoginResult result;
 
-    //Load user from DB
+    // Need both DB and EncryptionManager available
+    if (!m_db || !m_enc) {
+        result.message = "Internal error: services unavailable.";
+        return result;
+    }
+
+    // Load user from DB
     auto optUser = m_db->getUser(username);
-    if (!optUser.has_value()) return false;
-
+    if (!optUser.has_value()) {
+        result.message = "Invalid credentials.";
+        return result;
+    }
     const User &user = *optUser;
 
-    //Verify with EncryptionManager
-    return m_enc->verifyMasterPassword(user.getMasterHash(), password);
+    auto now = QDateTime::currentDateTime();
+    auto state = m_db->getLockoutState(username);
+
+    if (state.lockoutUntil.isValid() && now < state.lockoutUntil) { // Currently locked out
+        result.lockedOut = true;
+        result.lockoutSecondsRemaining = static_cast<int>(now.secsTo(state.lockoutUntil));
+        result.message = "Account locked. Try again in " + std::to_string(result.lockoutSecondsRemaining) + " seconds.";
+        return result;
+    }
+
+    if (state.lockoutUntil.isValid() && now >= state.lockoutUntil) {
+        m_db->resetLockoutState(username); // Expired lockout, reset
+        state.failedAttempts = 0;
+        state.lockoutUntil = QDateTime();
+    }
+
+    if (m_enc->verifyMasterPassword(user.getMasterHash(), password)) {
+        // Successful login
+        m_db->resetLockoutState(username);
+        result.success = true;
+        result.message = "Login successful.";
+        int maxAttempts = m_ctx ? m_ctx->getMaxLoginAttemps() : 0;
+        result.attemptsRemaining = maxAttempts;
+        return result;
+    }
+
+    // Failed login
+    return handleFailedLoginAttempt(username, state.failedAttempts, now);
+}
+
+AuthenticationManager::LoginResult AuthenticationManager::handleFailedLoginAttempt(const std::string& username, int currentAttempts, const QDateTime& now) {
+    LoginResult result;
+    int attempts = currentAttempts + 1;
+    m_db->updateFailedLoginAttempts(username, attempts);
+
+    int maxAttempts = m_ctx ? m_ctx->getMaxLoginAttemps() : 3;
+    int lockoutSeconds = m_ctx ? m_ctx->getLockoutSeconds() : 60;
+
+    if (attempts >= maxAttempts) {
+        QDateTime lockoutUntil = now.addSecs(lockoutSeconds);
+        m_db->setLockoutTime(username, lockoutUntil);
+        result.lockedOut = true;
+        result.lockoutSecondsRemaining = lockoutSeconds;
+        result.message = "Too many attempts. Account locked for " + std::to_string(lockoutSeconds) + " seconds.";
+        result.attemptsRemaining = 0;
+        return result;
+    }
+    result.attemptsRemaining = std::max(0, maxAttempts - attempts);
+    result.message = "Invalid credentials. " + std::to_string(result.attemptsRemaining) + " attempt(s) remaining.";
+    return result;
 }

@@ -135,8 +135,15 @@ void LoginDialog::onSubmit() {
         confirmPasswordEdit_->clear();
     } else {
         // Login
-        if (!controller_ || !controller_->login(uname.toStdString(), pwd.toStdString())) {
-            QMessageBox::warning(this, "Login Failed", "Invalid Credentials.");
+        if (!controller_) {
+            QMessageBox::warning(this, "Login Failed", "No controller available.");
+            return;
+        }
+
+        auto result = controller_->login(uname.toStdString(), pwd.toStdString());
+        if (!result.success) {
+            QString detail = QString::fromStdString(result.message);
+            QMessageBox::warning(this, "Login Failed", detail.isEmpty() ? "Invalid credentials." : detail);
             return;
         }
 
