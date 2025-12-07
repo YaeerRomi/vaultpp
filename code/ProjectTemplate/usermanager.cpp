@@ -6,9 +6,7 @@
 #include "userfactory.h"
 
 #include <algorithm>
-#include <iostream>
-
-using namespace std;
+#include <vector>
 
 // constructor
 UserManager::UserManager(ApplicationContext& ctx, DatabaseManager* db, EncryptionManager* enc)
@@ -75,7 +73,6 @@ bool UserManager::CreateUser(const std::string &username, const std::string &mas
 
     UserFactory factory(*m_enc);
     User newUser = factory.createNewUser(username, masterPassword);
-    std::cout << "Key: " << newUser.getKey() << std::endl;
 
     // Note: DatabaseManager::insertUser currently returns void in your header.
     // We call it and then verify via getUser. If you later change insertUser to return bool,
@@ -181,7 +178,7 @@ void UserManager::removeItemInUser(const Item &item) {
     if (!opt) return;
 
     User user = *opt;
-    vector<Item> items = user.getItems();
+    std::vector<Item> items = user.getItems();
 
     items.erase(std::remove_if(items.begin(), items.end(), [=](const Item& it){return it.getId() == item.getId();}), items.end());
 

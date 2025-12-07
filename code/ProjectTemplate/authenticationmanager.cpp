@@ -4,7 +4,6 @@
 #include "encryptionmanager.h"
 #include "applicationcontext.h"
 #include "user.h"
-#include <iostream>
 #include <algorithm>
 
 AuthenticationManager::AuthenticationManager(DatabaseManager* db, EncryptionManager* enc, ApplicationContext* ctx)

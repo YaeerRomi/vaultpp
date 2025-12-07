@@ -105,7 +105,6 @@ void MainWindow::selectEntry(int index)
 
 void MainWindow::onEntrySelected()
 {
-    qDebug() << "MainWindow::onEntrySelected invoked";
     passwordRevealed_ = false;
     if (showPassBtn_) {
         showPassBtn_->setIcon(QIcon(":/icons/show_btn.svg"));
@@ -129,7 +128,6 @@ void MainWindow::onEntrySelected()
         deleteBtn_->setVisible(false);
         confirmDeleteBtn_->setVisible(false);
         cancelDeleteBtn_->setVisible(false);
-        qDebug() << "MainWindow::onEntrySelected - no item selected";
         return;
     }
 
@@ -170,7 +168,6 @@ void MainWindow::onEntrySelected()
     deleteBtn_->setVisible(false);
     confirmDeleteBtn_->setVisible(false);
     cancelDeleteBtn_->setVisible(false);
-    qDebug() << "MainWindow::onEntrySelected completed for title" << title;
 }
 
 void MainWindow::onNewItemClicked()
@@ -573,12 +570,20 @@ void MainWindow::enterEditMode()
     editing_ = true;
 
     // populate editors with current values
+    const bool isPlaceholder = (it->data(Qt::UserRole).toString() == QStringLiteral("placeholder"));
+
     QString title    = it->data(TitleRole).toString();
     QString username = it->data(UsernameRole).toString();
     QString website  = it->data(WebsiteRole).toString();
     QString password = it->data(PasswordRole).toString();
 
-    titleEdit_->setText(title.isEmpty() ? it->text() : title);
+    if (isPlaceholder) {
+        title.clear();
+        username.clear();
+        website.clear();
+        password.clear();
+    }
+
     titleEdit_->setText(title);
     usernameEdit_->setText(username);
     websiteEdit_->setText(website);
@@ -634,12 +639,6 @@ void MainWindow::exitEditMode(bool saveChanges)
         const QString newWebsite  = websiteEdit_->text();
         const QString newPassword = passwordEdit_->text();
 
-        qDebug() << "MainWindow::exitEditMode save requested"
-                 << "title:" << newTitle
-                 << "username:" << newUsername
-                 << "website:" << newWebsite
-                 << "password length:" << newPassword.size();
-
         // build Item (plaintext)
         Item item;
         item.setTitle(newTitle.toStdString());
@@ -659,19 +658,15 @@ void MainWindow::exitEditMode(bool saveChanges)
                 return;
             }
             if (id > 0) {
-                qDebug() << "MainWindow::exitEditMode updating existing item id" << id;
                 // existing -> update
                 item.setId(id);
                 if (!controller_->updateItem(item)) {
                     QMessageBox::warning(this, "Save failed", "Failed to update item in database.");
                     return; // keep editing
                 }
-                qDebug() << "MainWindow::exitEditMode update succeeded for id" << id;
             } else {
-                qDebug() << "MainWindow::exitEditMode creating new item";
                 // new -> add (addItem now returns created id)
                 const int newId = controller_->createItem(item);
-                qDebug() << "MainWindow::exitEditMode addItem returned" << newId;
                 if (newId <= 0) {
                     QMessageBox::warning(this, "Save failed", "Failed to add new item to database.");
                     return; // keep editing
@@ -688,7 +683,6 @@ void MainWindow::exitEditMode(bool saveChanges)
             return;
         }
 
-        qDebug() << "MainWindow::exitEditMode updating QListWidget item with new data";
         // update the QListWidgetItem fields so onEntrySelected()/onEntrySelected-like logic reads the latest data
         it->setText(newTitle);
         it->setData(TitleRole, newTitle);
@@ -706,11 +700,9 @@ void MainWindow::exitEditMode(bool saveChanges)
     } // end if (saveChanges)
 
     editing_ = false;
-    qDebug() << "MainWindow::exitEditMode calling onEntrySelected";
     onEntrySelected();
 
     // animate back to view mode
-    qDebug() << "MainWindow::exitEditMode calling animateEditTransition(false)";
     animateEditTransition(false);
 
     // swap buttons back
@@ -725,7 +717,6 @@ void MainWindow::exitEditMode(bool saveChanges)
 
     // showPassBtn remains visible in view mode
     showPassBtn_->setVisible(true);
-    qDebug() << "MainWindow::exitEditMode finished";
 }
 
 void MainWindow::onSidebarSelectionChanged(int row)

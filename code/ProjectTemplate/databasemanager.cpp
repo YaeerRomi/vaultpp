@@ -1,8 +1,6 @@
 #include "databasemanager.h"
 #include <QDir>
 
-#include <iostream>
-
 
 DatabaseManager::DatabaseManager() : m_db(QSqlDatabase::addDatabase("QSQLITE"))
 {
@@ -96,14 +94,13 @@ std::optional<User> DatabaseManager::getUser(const std::string& login_id) {
         openedHere = true;
     }
 
-    QSqlQuery query;
+    QSqlQuery query(m_db);
     query.prepare(
         "SELECT login_id, hashed_password, kdf_salt, max_lockout_duration_secs "
-        "FROM users WHERE login_id = ?"
+        "FROM users WHERE login_id = :login_id"
         );
-    query.addBindValue(QString::fromStdString(login_id));
+    query.bindValue(":login_id", QString::fromStdString(login_id));
 
-    std::cout << "Username: " << login_id << std::endl;
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::getUser query failed:" << query.lastError().text();

@@ -1,9 +1,5 @@
 #include "item.h"
 #include "encryptionmanager.h"
-#include <iostream>
-
-
-using namespace std;
 
 //Constructor
 Item::Item( const int id,
@@ -56,10 +52,5 @@ bool Item::setNote(const std::string& newNote) {
 }
 
 void Item::display() const {
-    std::cout <<"Title: " << getTitle()
-              <<"Username: " << getUsername()
-              <<"Password: " << getPassword()
-              <<"URL: "     << getURL()
-              <<"Note: "    << getNote()
-              <<        std::endl;
+    // Intentionally left blank to avoid writing to standard output.
 }

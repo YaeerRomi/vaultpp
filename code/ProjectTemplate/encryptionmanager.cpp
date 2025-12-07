@@ -3,7 +3,6 @@
 #include <stdexcept>
 #include <vector>
 #include <cstring>
-#include <QDebug>
 
 // Helper Function Base 64 Converters
 std::string EncryptionManager::toB64(const unsigned char* data, size_t n) {
@@ -57,12 +56,7 @@ std::string EncryptionManager::hashMasterPassword (const std::string& plaintext)
 }
 
 bool EncryptionManager::verifyMasterPassword(const std::string& storedHash, const std::string& attempt) {
-    qDebug() << "Stored hash:" << QString::fromStdString(storedHash);
-    qDebug() << "Attempt password:" << QString::fromStdString(attempt);
-
     int result = crypto_pwhash_str_verify(storedHash.c_str(), attempt.c_str(), attempt.size());
-    qDebug() << "Verification result:" << result;
-
     return result == 0;
 }
 
@@ -179,5 +173,4 @@ std::string EncryptionManager::decryptPasswordEntry(const std::string& blobB64, 
     plaintext.resize(static_cast<size_t>(plaintext_len));
     return plaintext;
 }
-
 

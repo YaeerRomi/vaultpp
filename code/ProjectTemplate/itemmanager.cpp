@@ -13,7 +13,6 @@ ItemManager::ItemManager(User& cur, DatabaseManager* db, EncryptionManager* enc,
 
 // CRUD Methods
 int ItemManager::addItem(const Item& item) {
-    qDebug() << "ItemManager::addItem called with title" << QString::fromStdString(item.getTitle());
     if (item.getTitle().empty()) {
         qWarning() << "ItemManager::addItem: title empty";
         return -1;
@@ -32,10 +31,8 @@ int ItemManager::addItem(const Item& item) {
         qWarning() << "ItemManager::addItem: user key missing";
         return -1;
     }
-    qDebug() << "ItemManager::addItem encrypting password of length" << persistItem.getPassword().size();
     std::string encrypted = enc_->encryptPasswordEntry(persistItem.getPassword(), userKey);
     persistItem.setPassword(encrypted);
-    qDebug() << "ItemManager::addItem encrypted password length" << persistItem.getPassword().size();
 
 
     if (!db_) {
@@ -44,7 +41,6 @@ int ItemManager::addItem(const Item& item) {
     }
 
     int createdId = db_->insertItem(cur_, persistItem);
-    qDebug() << "ItemManager::addItem insertItem returned id" << createdId;
     if (createdId <= 0) {
         qWarning() << "ItemManager::addItem: DB insert failed";
         return -1;
@@ -59,12 +55,10 @@ int ItemManager::addItem(const Item& item) {
     }
 
     uMgr_->addItemToUser(inMemoryItem);
-    qDebug() << "ItemManager::addItem completed, list updated";
     return createdId;
 }
 bool ItemManager::deleteItem(const Item& item){
     int id = item.getId();
-    qDebug() << "ItemManager::removeItem called for id" << id;
     if (id <= 0) return false;
 
     if (!db_->deleteItemById(cur_, id, item)) {
@@ -73,13 +67,11 @@ bool ItemManager::deleteItem(const Item& item){
     }
 
     uMgr_->removeItemInUser(item);
-    qDebug() << "ItemManager::remove succeeded for id" << id;
     return true;
 }
 
 bool ItemManager::updateItem(const Item& item) {
     int id = item.getId();
-    qDebug() << "ItemManager::updateItem called for id" << id;
     if (id <= 0) return false;
 
 
@@ -89,9 +81,7 @@ bool ItemManager::updateItem(const Item& item) {
         qWarning() << "ItemManager::updateItem: user key missing";
         return false;
     }
-    qDebug() << "ItemManager::updateItem encrypting password length" << persistItem.getPassword().size();
     persistItem.setPassword(enc_->encryptPasswordEntry(persistItem.getPassword(), userKey));
-    qDebug() << "ItemManager::updateItem encrypted password length" << persistItem.getPassword().size();
 
     if (!db_->updateItemById(id, persistItem)) {
         qWarning() << "ItemManager::updateItem: DB update failed";
@@ -99,7 +89,6 @@ bool ItemManager::updateItem(const Item& item) {
     }
 
     uMgr_->updateItemInUser(item);
-    qDebug() << "ItemManager::updateItem succeeded for id" << id;
     return true;
 }
 
