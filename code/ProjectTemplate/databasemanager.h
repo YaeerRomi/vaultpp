@@ -36,6 +36,7 @@ public:
     std::optional<User> getUser(const std::string& login_id);
     int getUserId(const std::string& login_id);
     // bool deleteUser(const std::strUing& username);
+    bool updateUser(const User& user);
 
     // Item CRUD Methods
     int insertItem(const User& user, const Item& item);

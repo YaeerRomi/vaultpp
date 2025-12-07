@@ -103,25 +103,58 @@ bool ItemManager::updateItem(const Item& item) {
     return true;
 }
 
-bool ItemManager::loadItems(){
-    if (!db_) return false;
+bool ItemManager::loadItems()
+{
+    if (!db_) {
+        qWarning() << "ItemManager::loadItems: no DatabaseManager";
+        return false;
+    }
 
+    // Pull encrypted items from DB
     std::vector<Item> encItems = db_->getItemsForUser(cur_);
     std::vector<Item> decItems;
     decItems.reserve(encItems.size());
 
     std::string userKey = cur_.getKey();
+    if (userKey.empty()) {
+        qWarning() << "ItemManager::loadItems: user key is empty – cannot decrypt items";
+        // Option A: still load encrypted items into memory
+        // for (auto &e : encItems) decItems.push_back(e);
+        // cur_.setItems(decItems);
+        return false;
+    }
 
     for (auto &e : encItems) {
         Item d = e;
-        if (enc_) {
-            std::string plain = enc_->decryptPasswordEntry(e.getPassword(), userKey);
-            d.setPassword(plain);
-        } else {
-            qWarning() << "No Encryption Manager: Items are encrypted in memory";
-            d.setPassword(e.getPassword());
+
+        const std::string &cipher = e.getPassword();
+
+        // If there's no stored password, just pass the item through
+        if (cipher.empty()) {
+            decItems.push_back(std::move(d));
+            continue;
         }
-        decItems.push_back(std::move(d));
+
+        if (!enc_) {
+            qWarning() << "ItemManager::loadItems: no EncryptionManager – keeping ciphertext in memory";
+            decItems.push_back(std::move(d));
+            continue;
+        }
+
+        try {
+            std::string plain = enc_->decryptPasswordEntry(cipher, userKey);
+            d.setPassword(plain);
+            decItems.push_back(std::move(d));
+        } catch (const std::exception &ex) {
+            qWarning() << "ItemManager::loadItems: failed to decrypt item id"
+                       << e.getId() << ":" << ex.what();
+            // Option A (safer): skip the bad item entirely
+            // continue;
+
+            // Option B (debug-friendlier): keep it but mark the password as failed
+            d.setPassword("<decryption failed>");
+            decItems.push_back(std::move(d));
+        }
     }
 
     cur_.setItems(decItems);

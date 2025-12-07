@@ -67,6 +67,34 @@ bool VaultController::signup(const std::string& username, const std::string& pas
     return ok;
 }
 
+bool VaultController::changeMasterPassword(const std::string &currentPw, const std::string &newPw)
+{
+    if (!ctx_ || !userMgr_) {
+        return false;
+    }
+
+    auto opt = ctx_->getCurrentUser();
+    if (!opt.has_value()) {
+        return false;
+    }
+
+    User user = *opt;
+
+    bool ok = userMgr_->changeMasterPassword(currentPw, newPw);
+    if (!ok) {
+        return false;
+    }
+
+    refreshWorkingUserFromContext();
+
+    for (auto &it : user.getItems()) {
+        updateItem(it);
+    }
+
+    // Refresh working user so everything stays consistent
+    return true;
+}
+
 int VaultController::createItem(const Item& item)
 {
     ensureItemManager();
