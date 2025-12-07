@@ -53,6 +53,9 @@ private slots:
     void onConfirmDeleteClicked();
     void onCancelDeleteClicked();
 
+    void onSidebarSelectionChanged(int row);
+    void onChangeMasterPasswordClicked();
+
 private:
     void setupUi();
     void applyStyle();
@@ -120,6 +123,21 @@ private:
     QWidget *passwordStrengthRow_ = nullptr;
     QLabel *passwordStrengthLabel_ = nullptr;
     QProgressBar *passwordStrengthBar_ = nullptr;
+
+    // Middle heading so we can change text from "ALL ITEMS" to "PROFILE"
+    QLabel *headingLabel_ = nullptr;
+
+    // Detail frames so we can hide/show them
+    QFrame *usernameFrame_ = nullptr;
+    QFrame *passwordFrame_ = nullptr;
+    QFrame *websiteFrame_  = nullptr;
+    QFrame *settingsFrame_ = nullptr;  // new settings card (details pane)
+
+    // Settings widgets
+    QLineEdit   *currentMasterEdit_  = nullptr;
+    QLineEdit   *newMasterEdit_      = nullptr;
+    QLineEdit   *confirmMasterEdit_  = nullptr;
+    QPushButton *applyMasterPassBtn_ = nullptr;
 
     PasswordAnalyzer analyzer_;
 

@@ -23,6 +23,8 @@ public:
     void updateItemInUser(const Item &item);
     void removeItemInUser(const Item &item);
 
+    bool changeMasterPassword(const std::string &masterPassword, const std::string &newMasterPassword);
+
     // void removeItemFromUser(int itemId);
 
     //void ComputeUserLockout(const std::string &username);

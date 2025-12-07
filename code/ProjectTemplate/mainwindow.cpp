@@ -45,7 +45,10 @@ MainWindow::MainWindow(QWidget *parent, ApplicationContext* ctx, VaultController
     editBtn_(nullptr), saveBtn_(nullptr), cancelBtn_(nullptr), showPassBtn_(nullptr), deleteBtn_(nullptr),
     confirmDeleteBtn_(nullptr), cancelDeleteBtn_(nullptr),
     editing_(false),
-    passwordRevealed_(false)
+    passwordRevealed_(false), headingLabel_(nullptr), usernameFrame_(nullptr),
+    passwordFrame_(nullptr), websiteFrame_(nullptr),
+    settingsFrame_(nullptr), currentMasterEdit_(nullptr), newMasterEdit_(nullptr),
+    confirmMasterEdit_(nullptr), applyMasterPassBtn_(nullptr)
 {
     setFixedSize(1220,680);
     setupUi();
@@ -660,6 +663,85 @@ void MainWindow::exitEditMode(bool saveChanges)
     qDebug() << "MainWindow::exitEditMode finished";
 }
 
+void MainWindow::onSidebarSelectionChanged(int row)
+{
+    // sidebarList_ items: {"Profile", "All Items"}
+    bool profileMode = (row == 0);
+
+    // Heading text in the middle column
+    if (headingLabel_) {
+        headingLabel_->setText(profileMode ? "PROFILE" : "ALL ITEMS");
+    }
+
+    // Middle list / search / add new: only useful for All Items
+    if (middleList_)  middleList_->setVisible(!profileMode);
+    if (addNewBtn_)   addNewBtn_->setVisible(!profileMode);
+    if (searchBar_)   searchBar_->setVisible(!profileMode);
+
+    // Detail cards: hide vault fields in profile mode
+    if (usernameFrame_) usernameFrame_->setVisible(!profileMode);
+    if (passwordFrame_) passwordFrame_->setVisible(!profileMode);
+    if (generatorFrame_) generatorFrame_->setVisible(!profileMode);
+    if (websiteFrame_)  websiteFrame_->setVisible(!profileMode);
+
+    // Settings frame: only visible in profile mode
+    if (settingsFrame_) settingsFrame_->setVisible(profileMode);
+
+    // When returning to All Items, refresh the details view
+    if (!profileMode && middleList_ && middleList_->currentItem()) {
+        onEntrySelected();
+    }
+}
+
+void MainWindow::onChangeMasterPasswordClicked()
+{
+    if (!controller_) {
+        QMessageBox::critical(this, "Error",
+                              "No controller available to change the master password.");
+        return;
+    }
+
+    const QString currentPw = currentMasterEdit_ ? currentMasterEdit_->text() : QString();
+    const QString newPw     = newMasterEdit_     ? newMasterEdit_->text()     : QString();
+    const QString confirmPw = confirmMasterEdit_ ? confirmMasterEdit_->text() : QString();
+
+    if (currentPw.isEmpty() || newPw.isEmpty() || confirmPw.isEmpty()) {
+        QMessageBox::warning(this, "Missing fields",
+                             "Please fill in all three password fields.");
+        return;
+    }
+
+    if (newPw != confirmPw) {
+        QMessageBox::warning(this, "Mismatch",
+                             "New master password and confirmation do not match.");
+        return;
+    }
+
+    if (newPw.size() < 2) {
+        QMessageBox::warning(this, "Too short",
+                             "New master password should be at least 8 characters long.");
+        return;
+    }
+
+    bool ok = controller_->changeMasterPassword(
+        currentPw.toStdString(),
+        newPw.toStdString()
+        );
+
+    if (!ok) {
+        QMessageBox::warning(this, "Change failed",
+                             "Current master password is incorrect or the update failed.");
+        return;
+    }
+
+    QMessageBox::information(this, "Success",
+                             "Master password updated successfully.");
+
+    currentMasterEdit_->clear();
+    newMasterEdit_->clear();
+    confirmMasterEdit_->clear();
+}
+
 
 void MainWindow::animateEditTransition(bool showEditors) {
     struct Pair {
@@ -777,6 +859,8 @@ void MainWindow::setupUi()
     rootLayout->setSpacing(10);
     outer->addLayout(rootLayout, 1);
 
+
+
     // ---------------- Left Sidebar ----------------
     QWidget *sidebar = new QWidget(central);
     sidebar->setObjectName("sidebar");
@@ -821,9 +905,9 @@ void MainWindow::setupUi()
     midLayout->setContentsMargins(10,10,10,10);
     midLayout->setSpacing(8);
 
-    QLabel *heading = new QLabel("ALL ITEMS", middle);
-    heading->setObjectName("sectionHeading");
-    midLayout->addWidget(heading);
+    headingLabel_ = new QLabel("ALL ITEMS", middle);
+    headingLabel_->setObjectName("sectionHeading");
+    midLayout->addWidget(headingLabel_);
 
     middleList_ = new QListWidget(middle);
     middleList_->setObjectName("middleList");
@@ -912,17 +996,17 @@ void MainWindow::setupUi()
     detLayout->addWidget(topRow);
 
     // username card: label + editor (shared height)
-    QFrame *usernameFrame = new QFrame(details);
-    usernameFrame->setObjectName("infoCard");
-    QVBoxLayout *uLayout = new QVBoxLayout(usernameFrame);
+    usernameFrame_ = new QFrame(details);
+    usernameFrame_->setObjectName("infoCard");
+    QVBoxLayout *uLayout = new QVBoxLayout(usernameFrame_);
     uLayout->setSpacing(8);
     uLayout->setContentsMargins(8,8,8,8);
 
-    QLabel *uLabel = new QLabel("username", usernameFrame);
+    QLabel *uLabel = new QLabel("username", usernameFrame_);
     uLabel->setObjectName("infoLabel");
     uLayout->addWidget(uLabel);
 
-    QWidget *uContentRow = new QWidget(usernameFrame);
+    QWidget *uContentRow = new QWidget(usernameFrame_);
     QHBoxLayout *uRowLayout = new QHBoxLayout(uContentRow);
     uRowLayout->setContentsMargins(0,0,0,0);
     uRowLayout->setSpacing(8);
@@ -942,20 +1026,20 @@ void MainWindow::setupUi()
     uRowLayout->addWidget(usernameEdit_, 1);
 
     uLayout->addWidget(uContentRow);
-    detLayout->addWidget(usernameFrame);
+    detLayout->addWidget(usernameFrame_);
 
     // password card: label + editor + eye (shared height)
-    QFrame *passwordFrame = new QFrame(details);
-    passwordFrame->setObjectName("infoCard");
-    QVBoxLayout *pwLayoutOuter = new QVBoxLayout(passwordFrame);
+    passwordFrame_ = new QFrame(details);
+    passwordFrame_->setObjectName("infoCard");
+    QVBoxLayout *pwLayoutOuter = new QVBoxLayout(passwordFrame_);
     pwLayoutOuter->setSpacing(8);
     pwLayoutOuter->setContentsMargins(8,8,8,8);
 
-    QLabel *pLabel = new QLabel("password", passwordFrame);
+    QLabel *pLabel = new QLabel("password", passwordFrame_);
     pLabel->setObjectName("infoLabel");
     pwLayoutOuter->addWidget(pLabel);
 
-    QWidget *pwContentRow = new QWidget(passwordFrame);
+    QWidget *pwContentRow = new QWidget(passwordFrame_);
     QHBoxLayout *pwRowLayout = new QHBoxLayout(pwContentRow);
     pwRowLayout->setContentsMargins(0,0,0,0);
     pwRowLayout->setSpacing(8);
@@ -994,7 +1078,7 @@ void MainWindow::setupUi()
     pwLayoutOuter->addWidget(pwContentRow);
 
     // --- Password strength row (hidden by default) ---
-    passwordStrengthRow_ = new QWidget(passwordFrame);
+    passwordStrengthRow_ = new QWidget(passwordFrame_);
     QHBoxLayout *strengthLayout = new QHBoxLayout(passwordStrengthRow_);
     strengthLayout->setContentsMargins(0, 0, 0, 0);
     strengthLayout->setSpacing(4);
@@ -1016,7 +1100,7 @@ void MainWindow::setupUi()
     pwLayoutOuter->addWidget(passwordStrengthRow_);
     // --- end strength row ---
 
-    detLayout->addWidget(passwordFrame);
+    detLayout->addWidget(passwordFrame_);
 
     // --- Password generator controls (length + categories) ---
     generatorFrame_ = new QFrame(details);
@@ -1098,22 +1182,86 @@ void MainWindow::setupUi()
     // --- end password generator controls ---
 
     // website card: label + editor
-    QFrame *websiteFrame = new QFrame(details);
-    websiteFrame->setObjectName("infoCard");
-    QVBoxLayout *wLayout = new QVBoxLayout(websiteFrame);
-    QLabel *wLabel = new QLabel("website", websiteFrame);
+    websiteFrame_ = new QFrame(details);
+    websiteFrame_->setObjectName("infoCard");
+    QVBoxLayout *wLayout = new QVBoxLayout(websiteFrame_);
+    QLabel *wLabel = new QLabel("website", websiteFrame_);
     wLabel->setObjectName("infoLabel");
     wLayout->addWidget(wLabel);
-    websiteLabel_ = new QLabel("<website>", websiteFrame);
+    websiteLabel_ = new QLabel("<website>", websiteFrame_);
     websiteLabel_->setObjectName("infoValue");
-    websiteEdit_ = new QLineEdit(websiteFrame);
+    websiteEdit_ = new QLineEdit(websiteFrame_);
     websiteEdit_->setObjectName("websiteEdit");
     websiteEdit_->setVisible(false);
     wLayout->addWidget(websiteLabel_);
     wLayout->addWidget(websiteEdit_);
-    detLayout->addWidget(websiteFrame);
+    detLayout->addWidget(websiteFrame_);
+
+    // --- Settings frame (hidden unless "Profile" selected) ---
+    settingsFrame_ = new QFrame(details);
+    settingsFrame_->setObjectName("infoCard");
+    settingsFrame_->setVisible(false);  // start hidden
+
+    QVBoxLayout *sLayout = new QVBoxLayout(settingsFrame_);
+    sLayout->setContentsMargins(8,8,8,8);
+    sLayout->setSpacing(8);
+
+    QLabel *settingsTitle = new QLabel("Settings", settingsFrame_);
+    settingsTitle->setObjectName("infoLabel");
+    sLayout->addWidget(settingsTitle);
+
+    QLabel *settingsUserLabel = new QLabel("Signed in as " + username, settingsFrame_);
+    settingsUserLabel->setObjectName("infoValue");
+    sLayout->addWidget(settingsUserLabel);
+
+    QLabel *currentLabel = new QLabel("Current master password", settingsFrame_);
+    currentLabel->setObjectName("infoLabel");
+    sLayout->addWidget(currentLabel);
+
+    currentMasterEdit_ = new QLineEdit(settingsFrame_);
+    currentMasterEdit_->setObjectName("passwordEdit");
+    currentMasterEdit_->setEchoMode(QLineEdit::Password);
+    sLayout->addWidget(currentMasterEdit_);
+
+    QLabel *newLabel = new QLabel("New master password", settingsFrame_);
+    newLabel->setObjectName("infoLabel");
+    sLayout->addWidget(newLabel);
+
+    newMasterEdit_ = new QLineEdit(settingsFrame_);
+    newMasterEdit_->setObjectName("passwordEdit");
+    newMasterEdit_->setEchoMode(QLineEdit::Password);
+    sLayout->addWidget(newMasterEdit_);
+
+    QLabel *confirmLabel = new QLabel("Confirm new password", settingsFrame_);
+    confirmLabel->setObjectName("infoLabel");
+    sLayout->addWidget(confirmLabel);
+
+    confirmMasterEdit_ = new QLineEdit(settingsFrame_);
+    confirmMasterEdit_->setObjectName("passwordEdit");
+    confirmMasterEdit_->setEchoMode(QLineEdit::Password);
+    sLayout->addWidget(confirmMasterEdit_);
+
+    QWidget *settingsButtonsRow = new QWidget(settingsFrame_);
+    QHBoxLayout *settingsButtonsLayout = new QHBoxLayout(settingsButtonsRow);
+    settingsButtonsLayout->setContentsMargins(0,0,0,0);
+    settingsButtonsLayout->setSpacing(8);
+
+    applyMasterPassBtn_ = new QPushButton("Save", settingsButtonsRow);
+    applyMasterPassBtn_->setObjectName("saveBtn");
+    settingsButtonsLayout->addWidget(applyMasterPassBtn_);
+
+    QPushButton *cancelSettingsBtn = new QPushButton("Cancel", settingsButtonsRow);
+    cancelSettingsBtn->setObjectName("cancelBtn");
+    settingsButtonsLayout->addWidget(cancelSettingsBtn);
+
+    settingsButtonsLayout->addStretch();
+    sLayout->addWidget(settingsButtonsRow);
+
+    detLayout->addWidget(settingsFrame_);
+    // --- end settings frame ---
 
     rootLayout->addWidget(details, 1);
+
 
     // Connections
     connect(middleList_, &QListWidget::currentItemChanged, this, &MainWindow::onEntrySelected);
@@ -1139,6 +1287,22 @@ void MainWindow::setupUi()
     connect(closeGeneratorBtn_, &QPushButton::clicked, this, &MainWindow::onCloseGeneratorClicked);
 
     connect(passwordEdit_, &QLineEdit::textChanged, this, &MainWindow::onPasswordEditTextChanged);
+
+    // Sidebar switching between Profile and All Items
+    connect(sidebarList_, &QListWidget::currentRowChanged,
+            this, &MainWindow::onSidebarSelectionChanged);
+
+    // Change master password button
+    connect(applyMasterPassBtn_, &QPushButton::clicked,
+            this, &MainWindow::onChangeMasterPasswordClicked);
+
+    // Cancel in settings: clear fields and go back to All Items
+    connect(cancelSettingsBtn, &QPushButton::clicked, [this]() {
+        if (currentMasterEdit_)  currentMasterEdit_->clear();
+        if (newMasterEdit_)      newMasterEdit_->clear();
+        if (confirmMasterEdit_)  confirmMasterEdit_->clear();
+        if (sidebarList_)        sidebarList_->setCurrentRow(1); // "All Items"
+    });
 }
 
 void MainWindow::applyStyle()

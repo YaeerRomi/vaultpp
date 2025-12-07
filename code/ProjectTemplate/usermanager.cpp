@@ -222,3 +222,46 @@ bool UserManager::addItemtoList(Item &newItem) {
 
     return true;
 }
+
+bool UserManager::changeMasterPassword(
+                                       const std::string &currentPlain,
+                                       const std::string &newPlain)
+{
+    if (!m_db || !m_enc) return false;
+
+    //
+    auto optUser = m_ctx.getCurrentUser();
+    if (!optUser.has_value()) {
+        qWarning() << "changeMasterPassword: user not found";
+        return false;
+    }
+
+    User user = *optUser;
+    const std::string oldHash    = user.getMasterHash();
+
+    // 2. Verify current master password
+    if (!m_enc->verifyMasterPassword(oldHash, currentPlain)) {
+        qWarning() << "changeMasterPassword: current password invalid";
+        return false;
+    }
+
+    // 6. Hash the NEW master password
+    std::string newMasterHash = m_enc->hashMasterPassword(newPlain);
+    user.setMasterHash(newMasterHash);
+
+    std::string newKdfSalt = m_enc->generateKdfSalt();
+    user.setKdfSalt(newKdfSalt);
+
+    // 7. Derive NEW key from newHash + (possibly new) kdfSalt
+    std::string newKey = m_enc->deriveKeyFromMasterPasswordB64(newMasterHash, newKdfSalt);
+    user.setKey(newKey);
+
+    // 9. Update the user row in the DB
+    if (!m_db->updateUser(user)) {
+        qWarning() << "changeMasterPassword: failed to update user master hash";
+        return false;
+    }
+
+    m_ctx.setCurrentUser(user);
+    return true;
+}

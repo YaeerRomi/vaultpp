@@ -144,6 +144,28 @@ int DatabaseManager::getUserId(const std::string& login_id) {
 }
 // bool deleteUser(const std::string& username);
 
+bool DatabaseManager::updateUser(const User& user) {
+    if (!open()) return false;
+
+    QSqlQuery query;
+    query.prepare("UPDATE users "
+                  "SET hashed_password = ?, kdf_salt = ? "
+                  "WHERE login_id = ?");
+
+    query.addBindValue(QString::fromStdString(user.getMasterHash()));
+    query.addBindValue(QString::fromStdString(user.getKdfSalt()));
+    query.addBindValue(QString::fromStdString(user.getUsername()));
+
+    if (!query.exec()) {
+        qWarning() << "DatabaseManager::updateUser failed:" << query.lastError().text();
+        close();
+        return false;
+    }
+
+    close();
+    return true;
+}
+
 // Item Methods
 int DatabaseManager::insertItem(const User& user, const Item& item) {
     bool openedHere = false;
