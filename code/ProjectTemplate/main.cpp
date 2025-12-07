@@ -20,8 +20,9 @@
 #include "vaultcontroller.h"
 
 int main(int argc, char **argv) {
-    //QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
     QApplication app(argc, argv);
+
+    app.setWindowIcon(QIcon(":/icons/app.png"));
 
     std::set_terminate([](){
         qCritical() << "std::terminate invoked";
@@ -47,7 +48,7 @@ int main(int argc, char **argv) {
     ApplicationContext ctx;
     DatabaseManager db;
     auto &enc = EncryptionManager::getInstance();
-    AuthenticationManager auth(&db, &enc);
+    AuthenticationManager auth(&db, &enc, &ctx);
     UserManager uMgr(ctx, &db, &enc);
     VaultController controller(&ctx, &db, &enc, &auth, &uMgr);
 

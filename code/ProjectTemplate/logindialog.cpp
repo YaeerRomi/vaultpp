@@ -16,6 +16,50 @@ LoginDialog::LoginDialog(QWidget* parent, ApplicationContext* ctx, VaultControll
     setupUi();
     setWindowTitle("ENCRYP — LOGIN / SIGN-UP");
     setFixedSize(420, 240);
+
+    // Apply light palette consistent with the main app
+    QString qss = R"(
+        QDialog { background: #ffffff; }
+        QLabel { color: #0f172a; }
+        QLineEdit {
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 6px;
+            font-size: 14px;
+        }
+        QCheckBox { color: #0f172a; }
+        QCheckBox::indicator {
+            width: 14px;
+            height: 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 3px;
+            background: #f8fafc;
+        }
+        QCheckBox::indicator:checked {
+            background: #0364D3;
+            border-color: #0364D3;
+        }
+        QPushButton#submitBtn {
+            background: #0364D3;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        QPushButton#submitBtn:hover { background: #0572EC; }
+        QPushButton#toggleBtn {
+            background: #e2e8f0;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+    )";
+    setStyleSheet(qss);
 }
 
 QString LoginDialog::username() const {
@@ -38,15 +82,12 @@ void LoginDialog::setupUi() {
 
     usernameEdit_ = new QLineEdit(this);
     usernameEdit_->setPlaceholderText("Username");
-    usernameEdit_->setStyleSheet("color:#FFFFFF");
 
     passwordEdit_ = new QLineEdit(this);
     passwordEdit_->setPlaceholderText("Master Password");
-    passwordEdit_->setStyleSheet("color:#FFFFFF");
     passwordEdit_->setEchoMode(QLineEdit::Password);
 
     confirmPasswordEdit_ = new QLineEdit(this);
-    confirmPasswordEdit_->setStyleSheet("color:#FFFFFF");
     confirmPasswordEdit_->setPlaceholderText("Confirm Password");
     confirmPasswordEdit_->setEchoMode(QLineEdit::Password);
 
@@ -60,9 +101,11 @@ void LoginDialog::setupUi() {
 
     QHBoxLayout* buttons = new QHBoxLayout();
     toggleModeButton_ = new QPushButton("SIGNUP", this);
+    toggleModeButton_->setObjectName("toggleBtn");
     connect(toggleModeButton_, &QPushButton::clicked, this, &LoginDialog::onToggleMode);
 
     submitButton_ = new QPushButton("LOGIN", this);
+    submitButton_->setObjectName("submitBtn");
     submitButton_->setDefault(true);
     connect(submitButton_, &QPushButton::clicked, this, &LoginDialog::onSubmit);
 

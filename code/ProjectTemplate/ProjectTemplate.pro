@@ -12,7 +12,12 @@ macx {
     LIBS += -L/usr/local/lib -L/opt/homebrew/lib -lsodium -L/opt/homebrew/opt/libsodium/lib -lsodium
     QMAKE_RPATHDIR += /usr/local/lib
     QMAKE_RPATHDIR += /opt/homebrew/lib
+
+    ICON = $$PWD/resources/icons/app.icns
 }
+
+RC_ICONS = resources/icons/app.ico
+
 
 SOURCES += \
         applicationcontext.cpp \
@@ -49,4 +54,8 @@ FORMS += \
     logindialog.ui \
     mainwindow.ui
 
-DISTFILES +=
+DISTFILES += \
+    resources/icons/app.png
+
+RESOURCES += \
+    resources.qrc

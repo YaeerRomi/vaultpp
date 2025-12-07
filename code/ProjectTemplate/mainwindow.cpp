@@ -11,6 +11,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QIcon>
 #include <QFrame>
 #include <QSpacerItem>
 #include <QGroupBox>
@@ -90,7 +91,10 @@ void MainWindow::onEntrySelected()
 {
     qDebug() << "MainWindow::onEntrySelected invoked";
     passwordRevealed_ = false;
-    if (showPassBtn_) showPassBtn_->setText("Show");
+    if (showPassBtn_) {
+        showPassBtn_->setIcon(QIcon(":/icons/show_btn.svg"));
+        showPassBtn_->setToolTip("Show password");
+    }
 
     QListWidgetItem *it = middleList_->currentItem();
     if (!it) {
@@ -143,9 +147,14 @@ void MainWindow::onEntrySelected()
 
 void MainWindow::onNewItemClicked()
 {
+    // create a placeholder only in-memory during edit; remove if cancelled
     addEntry("<untitled>", "", "", "");
-    selectEntry(middleList_->count() - 1);
+    int newRow = middleList_->count() - 1;
+    selectEntry(newRow);
     enterEditMode();
+    // mark the placeholder so we can remove it if cancel happens
+    QListWidgetItem *it = middleList_->item(newRow);
+    if (it) it->setData(Qt::UserRole, QVariant(QStringLiteral("placeholder")));
 }
 
 void MainWindow::onEditClicked()
@@ -168,6 +177,12 @@ void MainWindow::onToggleShowPassword()
     QListWidgetItem *it = middleList_->currentItem();
     if (!it) return;
 
+    auto setToggleIcon = [this](bool hide) {
+        if (!showPassBtn_) return;
+        showPassBtn_->setIcon(QIcon(hide ? ":/icons/hide_btn.svg" : ":/icons/show_btn.svg"));
+        showPassBtn_->setToolTip(hide ? "Hide password" : "Show password");
+    };
+
     if (editing_) {
         // editing: toggle passwordEdit echo mode
         if (!passwordEdit_) return;
@@ -175,14 +190,14 @@ void MainWindow::onToggleShowPassword()
         if (passwordEdit_->echoMode() == QLineEdit::Password) {
             // switching to visible
             passwordEdit_->setEchoMode(QLineEdit::Normal);
-            showPassBtn_->setText("Hide");
+            setToggleIcon(true);
 
             // show strength for the current edited password
             updatePasswordStrength(passwordEdit_->text());
         } else {
             // switching back to masked
             passwordEdit_->setEchoMode(QLineEdit::Password);
-            showPassBtn_->setText("Show");
+            setToggleIcon(false);
 
             // hide the strength bar
             updatePasswordStrength(QString()); // empty -> hides row
@@ -195,13 +210,13 @@ void MainWindow::onToggleShowPassword()
         passwordRevealed_ = !passwordRevealed_;
         if (passwordRevealed_) {
             passwordLabel_->setText(password);
-            showPassBtn_->setText("Hide");
+            setToggleIcon(true);
 
             // show strength for the stored password
             updatePasswordStrength(password);
         } else {
             passwordLabel_->setText(QString::fromUtf8("••••••••••"));
-            showPassBtn_->setText("Show");
+            setToggleIcon(false);
 
             // hide the strength bar again
             updatePasswordStrength(QString()); // empty -> hides row
@@ -299,14 +314,12 @@ void MainWindow::updatePasswordStrength(const QString &password)
         return;
     }
 
-    // If there's no real password, hide the row
+    // If there's no real password, keep the row visible but neutral so layout doesn't jump
     if (password.isEmpty() || password == QStringLiteral("<password>")) {
         passwordStrengthBar_->setValue(0);
         passwordStrengthLabel_->setText("Strength: –");
-        passwordStrengthRow_->setVisible(false);
-
-        // Optional: reset to neutral style
         passwordStrengthBar_->setStyleSheet(QString());
+        passwordStrengthRow_->setVisible(true);
         return;
     }
 
@@ -505,7 +518,8 @@ void MainWindow::enterEditMode()
 
     // ensure password edit starts masked
     passwordEdit_->setEchoMode(QLineEdit::Password);
-    showPassBtn_->setText("Show");
+    showPassBtn_->setIcon(QIcon(":/icons/show_btn.svg"));
+    showPassBtn_->setToolTip("Show password");
 
     // make editors visible and animate!
     animateEditTransition(true);
@@ -613,6 +627,14 @@ void MainWindow::exitEditMode(bool saveChanges)
         it->setData(UsernameRole, newUsername);
         it->setData(WebsiteRole, newWebsite);
         it->setData(PasswordRole, newPassword);
+        it->setData(Qt::UserRole, QVariant()); // clear placeholder flag
+    } else {
+        // if this was a placeholder new item, remove it from UI since user cancelled
+        if (it && it->data(Qt::UserRole).toString() == QStringLiteral("placeholder")) {
+            int row = middleList_->row(it);
+            delete middleList_->takeItem(row);
+            it = nullptr;
+        }
     } // end if (saveChanges)
 
     editing_ = false;
@@ -812,7 +834,9 @@ void MainWindow::setupUi()
     rootLayout->addWidget(middle);
 
     // ---------------- Right Details Pane ----------------
-    QWidget *details = new QWidget(central);
+
+    QScrollArea *details = new QScrollArea(central);
+    //QWidget *details = new QWidget(central);
     details->setObjectName("details");
     QVBoxLayout *detLayout = new QVBoxLayout(details);
     detLayout->setContentsMargins(18,18,18,18);
@@ -849,21 +873,27 @@ void MainWindow::setupUi()
     // Edit / Save / Cancel / Delete buttons
     editBtn_ = new QPushButton("Edit", topRow);
     editBtn_->setObjectName("editBtn");
+    editBtn_->setIcon(QIcon(":/icons/edit_btn.svg"));
+    editBtn_->setIconSize(QSize(16,16));
     topRowLayout->addWidget(editBtn_);
     saveBtn_ = new QPushButton("Save", topRow);
     saveBtn_->setObjectName("saveBtn");
     saveBtn_->setVisible(false);
+    saveBtn_->setIcon(QIcon(":/icons/save_btn.svg"));
+    saveBtn_->setIconSize(QSize(16,16));
     topRowLayout->addWidget(saveBtn_);
     cancelBtn_ = new QPushButton("Cancel", topRow);
     cancelBtn_->setObjectName("cancelBtn");
     cancelBtn_->setVisible(false);
     topRowLayout->addWidget(cancelBtn_);
 
-    deleteBtn_ = new QPushButton("Delete", topRow);
+    deleteBtn_ = new QPushButton("", topRow);
     deleteBtn_->setObjectName("deleteBtn");
+    deleteBtn_->setIcon(QIcon(":/icons/delete_btn.svg"));
+    deleteBtn_->setIconSize(QSize(16,16));
     deleteBtn_->setVisible(false);
+    deleteBtn_->setFixedSize(36, 28);
     deleteBtn_->setToolTip("Delete this entry");
-    deleteBtn_->setFixedWidth(48);
     topRowLayout->addWidget(deleteBtn_);
 
     // Inline confirm/cancel delete buttons (hidden until trash clicked)
@@ -942,10 +972,13 @@ void MainWindow::setupUi()
     passwordEdit_->setMinimumHeight(28);
     passwordEdit_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
-    showPassBtn_ = new QPushButton("Show", pwContentRow);
+    showPassBtn_ = new QPushButton("", pwContentRow);
     showPassBtn_->setObjectName("showPassBtn");
     showPassBtn_->setVisible(true); // always visible
     showPassBtn_->setFixedSize(36, 28);
+    showPassBtn_->setIcon(QIcon(":/icons/show_btn.svg"));
+    showPassBtn_->setIconSize(QSize(16,16));
+    showPassBtn_->setToolTip("Show password");
 
     pwRowLayout->addWidget(passwordLabel_, 1);
     pwRowLayout->addWidget(passwordEdit_, 1);
@@ -978,7 +1011,7 @@ void MainWindow::setupUi()
     passwordStrengthBar_->setFixedHeight(10);          // thin bar
     strengthLayout->addWidget(passwordStrengthBar_);
 
-    passwordStrengthRow_->setVisible(false);          // only show when password is revealed
+    passwordStrengthRow_->setVisible(true);           // keep space allocated
 
     pwLayoutOuter->addWidget(passwordStrengthRow_);
     // --- end strength row ---
@@ -1021,6 +1054,7 @@ void MainWindow::setupUi()
 
     // Length slider with value label
     QLabel *lengthLabel = new QLabel("Length:", genContentRow);
+    lengthLabel->setObjectName("lengthLabel");
     passwordLengthSlider_ = new QSlider(Qt::Horizontal, genContentRow);
     passwordLengthSlider_->setRange(4, 64);
     passwordLengthSlider_->setValue(8);
@@ -1110,66 +1144,72 @@ void MainWindow::setupUi()
 void MainWindow::applyStyle()
 {
     QString qss = R"(
-        QMainWindow { background: #0b0b0d; }
+        QMainWindow { background: #ffffff; }
 
         QWidget#sidebar {
-            background: qlineargradient(x1:0,y1:0, x2:0,y2:1, stop:0 #131313, stop:1 #0f0f10);
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
             border-radius: 8px;
         }
 
         QLabel#avatar {
-            background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #7aa2ff, stop:1 #a18cff);
-            color: black;
+            background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #0572EC, stop:1 #22c55e);
+            color: #05333d;
             border-radius: 8px;
             font-weight: 700;
             font-size: 16px;
         }
 
-        QLabel#sidebarTitle { color: white; font-size: 16px; font-weight: 600; }
-        QLabel#sidebarSubtitle { color: #9ca3af; font-size: 11px; }
+        QLabel#sidebarTitle { color: #0f172a; font-size: 16px; font-weight: 600; }
+        QLabel#sidebarSubtitle { color: #475569; font-size: 11px; }
 
         QListWidget#sidebarList {
             background: transparent;
             border: none;
-            color: #d1d5db;
+            color: #1f2937;
             font-size: 14px;
         }
         QListWidget#sidebarList::item { padding: 8px 6px; }
         QListWidget#sidebarList::item:selected {
-            background: rgba(255,255,255,0.06);
-            color: white;
+            background: rgba(3,100,211,0.14);
+            color: #0f172a;
             border-radius: 6px;
         }
 
         QWidget#middle {
-            background: #0f1011;
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
             border-radius: 8px;
         }
 
+        QCheckBox {
+            color: #0f172a;
+            font-size: 12px;
+        }
+
         QLineEdit#searchBar {
-            background: #0b0b0d;
-            color: #d1d5db;
-            border: 1px solid rgba(255,255,255,0.04);
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
             border-radius: 8px;
             padding: 8px;
         }
 
         QPushButton#headerNewBtn {
-            background: #ef4444;
+            background: #0364D3;
             color: white;
             border: none;
             padding: 8px 12px;
             border-radius: 8px;
             font-weight: 600;
         }
-        QPushButton#headerNewBtn:hover { background: #f87171; }
+        QPushButton#headerNewBtn:hover { background: #0572EC; }
 
-        QLabel#sectionHeading { color: #8b8b90; font-size: 11px; margin-top:6px; }
+        QLabel#sectionHeading { color: #475569; font-size: 11px; margin-top:6px; }
 
         QListWidget#middleList {
             background: transparent;
-            border: none;
-            color: white;
+            color: #0f172a;
         }
         QListWidget#middleList::item {
             padding: 10px;
@@ -1177,90 +1217,94 @@ void MainWindow::applyStyle()
             border-radius: 8px;
         }
         QListWidget#middleList::item:selected {
-            background: rgba(255,255,255,0.07);
+            background: rgba(3,100,211,0.14);
+            color: #0f172a;
         }
 
         QWidget#details {
-            background: #0b0b0d;
+            background: #ffffff;
             border-radius: 8px;
+            border: 2px solid #e2e8f0;
         }
 
         QLabel#bigIcon {
-            background: #cfcff6;
+            background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #0572EC, stop:1 #22c55e);
             border-radius: 10px;
-            color: black;
+            color: #05333d;
             font-weight: 700;
             font-size: 28px;
         }
 
-        QLabel#titleLabel { color: white; font-size: 22px; font-weight: 700; }
-        QLineEdit#titleEdit { background: #121212; color: white; border: 1px solid rgba(255,255,255,0.04); border-radius: 6px; padding: 6px; font-size: 18px; }
+        QLabel#titleLabel { color: #0f172a; font-size: 22px; font-weight: 700; }
+        QLineEdit#titleEdit { background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; font-size: 18px; }
 
-        QLabel#metaLabel { color: #9aa0a6; font-size: 12px; }
+        QLabel#metaLabel { color: #475569; font-size: 12px; }
 
         QPushButton#editBtn {
-            background: transparent;
-            color: #d1d5db;
-            border: 1px solid rgba(255,255,255,0.04);
-            padding: 6px 10px;
-            border-radius: 8px;
+            background: #e2e8f0;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            padding: 6px 12px;
+            border-radius: 10px;
         }
-        QPushButton#editBtn:hover { background: rgba(255,255,255,0.03); color: white; }
+        QPushButton#editBtn:hover { background: #d7deeb; color: #0f172a; }
 
         QPushButton#saveBtn {
-            background: #10b981;
+            background: #0364D3;
             color: white;
             border: none;
-            padding: 6px 10px;
-            border-radius: 8px;
+            padding: 6px 12px;
+            border-radius: 10px;
         }
         QPushButton#cancelBtn {
-            background: transparent;
-            color: #d1d5db;
-            border: 1px solid rgba(255,255,255,0.04);
-            padding: 6px 10px;
-            border-radius: 8px;
+            background: #e2e8f0;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            padding: 6px 12px;
+            border-radius: 10px;
         }
 
         QPushButton#deleteBtn {
-            background: transparent;
-            color: #f97373;
-            border: none;
+            background: #e2e8f0;
+            color: #ef4444;
+            border: 1px solid #cbd5e1;
+            padding: 6px 12px;
+            border-radius: 10px;
             font-size: 16px;
         }
-        QPushButton#deleteBtn:hover { background: rgba(255,0,0,0.04); }
+        QPushButton#deleteBtn:hover { background: #d7deeb; }
 
         QPushButton#confirmDeleteBtn {
-            background: #f44336;
+            background: #ef4444;
             color: white;
             border: none;
             padding: 6px 10px;
             border-radius: 8px;
         }
         QPushButton#cancelDeleteBtn {
-            background: transparent;
-            color: #d1d5db;
-            border: 1px solid rgba(255,255,255,0.04);
+            background: #e2e8f0;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
             padding: 6px 10px;
             border-radius: 8px;
         }
 
         QFrame#infoCard {
-            background: #121212;
-            border: 1px solid rgba(255,255,255,0.04);
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
             border-radius: 8px;
             padding: 8px;
         }
-        QLabel#infoLabel { color: #a78bfa; font-size: 12px; }
-        QLabel#infoValue { color: white; font-size: 14px; font-weight: 500; min-height: 28px; padding-top: 4px; padding-bottom: 4px; }
+        QLabel#infoLabel { color: #0ea5e9; font-size: 12px; }
+        QLabel#infoValue { color: #0f172a; font-size: 14px; font-weight: 500; min-height: 28px; padding-top: 4px; padding-bottom: 4px; }
 
         QLineEdit#usernameEdit, QLineEdit#passwordEdit, QLineEdit#websiteEdit {
             min-height: 28px;
-            background: #0e0e10;
-            color: white;
-            border: 1px solid rgba(255,255,255,0.04);
-            border-radius: 6px;
-            padding: 6px;
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px;
             font-size: 14px;
         }
 
@@ -1270,10 +1314,10 @@ void MainWindow::applyStyle()
             min-height: 28px;
             max-width: 36px;
             max-height: 28px;
-            background: transparent;
-            color: #d1d5db;
-            border: 1px solid rgba(255,255,255,0.04);
-            border-radius: 6px;
+            background: #e2e8f0;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
             padding: 0px;
             font-size: 14px;
         }
@@ -1284,27 +1328,32 @@ void MainWindow::applyStyle()
             min-height: 28px;
             max-width: 60px;
             max-height: 28px;
-            background: transparent;
-            color: #d1d5db;
-            border: 1px solid rgba(255,255,255,0.04);
-            border-radius: 6px;
-            padding: 0px;
+            background: #e2e8f0;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 0 8px;
             font-size: 14px;
         }
 
+        QLabel#lengthLabel {
+            color: #0ea5e9;
+            font-size: 12px;
+        }
+
         QProgressBar#passwordStrengthBar {
-            background: #111827;
+            background: #e5e7eb;
             border-radius: 4px;
-            border: 1px solid rgba(255,255,255,0.10);
+            border: 1px solid #cbd5e1;
         }
         QProgressBar#passwordStrengthBar::chunk {
-            background-color: #10b981;
+            background-color: #0364D3;
             border-radius: 4px;
         }
 
-        QLabel#footerText { color: #8b8b90; font-size: 12px; }
-        QLabel#footerLabel { color: #7c7f87; font-size: 11px; }
+        QLabel#footerText { color: #475569; font-size: 12px; }
+        QLabel#footerLabel { color: #64748b; font-size: 11px; }
     )";
 
-    centralWidget()->setStyleSheet(qss);
+    this->setStyleSheet(qss);
 }
