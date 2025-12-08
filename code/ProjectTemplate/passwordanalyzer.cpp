@@ -17,13 +17,13 @@ PasswordAnalyzer::Category PasswordAnalyzer::analyze(const std::string &pw) {
 
     int total = 0;
 
-    const int lenScore      = lengthScore(pw);
-    const int presenceScore = detectVariety(pw);
-    const int densityScore  = scoreVariety(pw);
+    const int len_score      = lengthScore(pw);
+    const int presence_score = detectVariety(pw);
+    const int density_score  = scoreVariety(pw);
 
-    total += lenScore;
-    total += presenceScore;
-    total += densityScore;
+    total += len_score;
+    total += presence_score;
+    total += density_score;
 
     //Penalties for predictable patterns
     if (isSequence(pw))  total -= 15;
@@ -31,19 +31,19 @@ PasswordAnalyzer::Category PasswordAnalyzer::analyze(const std::string &pw) {
     if (isYear(pw))      total -= 10;
 
     // Extra penalty if password only uses ONE character class
-    bool hasLower  = false;
-    bool hasUpper  = false;
-    bool hasDigit  = false;
-    bool hasSymbol = false;
+    bool has_lower  = false;
+    bool has_upper  = false;
+    bool has_digit  = false;
+    bool has_symbol = false;
 
     for (unsigned char c : pw) {
-        if (std::islower(c))      hasLower  = true;
-        else if (std::isupper(c)) hasUpper  = true;
-        else if (std::isdigit(c)) hasDigit  = true;
-        else                      hasSymbol = true;
+        if (std::islower(c))      has_lower  = true;
+        else if (std::isupper(c)) has_upper  = true;
+        else if (std::isdigit(c)) has_digit  = true;
+        else                      has_symbol = true;
     }
 
-    int types = (hasLower + hasUpper + hasDigit + hasSymbol);
+    int types = (has_lower + has_upper + has_digit + has_symbol);
     if (types == 1) {
         total -= 15;
     }
@@ -102,52 +102,52 @@ int PasswordAnalyzer::lengthScore(const std::string &pw) const {
 }
 
 int PasswordAnalyzer::detectVariety(const std::string &pw) const {
-    bool hasLower  = false;
-    bool hasUpper  = false;
-    bool hasDigit  = false;
-    bool hasSymbol = false;
+    bool has_lower  = false;
+    bool has_upper  = false;
+    bool has_digit  = false;
+    bool has_symbol = false;
 
     for (unsigned char c : pw) {
         if (std::islower(c)) {
-            hasLower = true;
+            has_lower = true;
         } else if (std::isupper(c)) {
-            hasUpper = true;
+            has_upper = true;
         } else if (std::isdigit(c)) {
-            hasDigit = true;
+            has_digit = true;
         } else {
-            hasSymbol = true;
+            has_symbol = true;
         }
     }
 
     int types = 0;
-    if (hasLower)  ++types;
-    if (hasUpper)  ++types;
-    if (hasDigit)  ++types;
-    if (hasSymbol) ++types;
+    if (has_lower)  ++types;
+    if (has_upper)  ++types;
+    if (has_digit)  ++types;
+    if (has_symbol) ++types;
 
     // 0–4 types -> 0–20 points
     return types * 5;
 }
 
 int PasswordAnalyzer::scoreVariety(const std::string &pw) const {
-    int lowerCount  = 0;
-    int upperCount  = 0;
-    int digitCount  = 0;
-    int symbolCount = 0;
+    int lower_count  = 0;
+    int upper_count  = 0;
+    int digit_count  = 0;
+    int symbol_count = 0;
 
     for (unsigned char c : pw) {
-        if (std::islower(c))      ++lowerCount;
-        else if (std::isupper(c)) ++upperCount;
-        else if (std::isdigit(c)) ++digitCount;
-        else                      ++symbolCount;
+        if (std::islower(c))      ++lower_count;
+        else if (std::isupper(c)) ++upper_count;
+        else if (std::isdigit(c)) ++digit_count;
+        else                      ++symbol_count;
     }
 
     // Cap each contribution so one class can't dominate.
     int score = 0;
-    score += std::min(10, lowerCount);   // max 10
-    score += std::min(10, upperCount);   // max 10
-    score += std::min(10, digitCount);   // max 10
-    score += std::min(10, symbolCount);  // max 10
+    score += std::min(10, lower_count);   // max 10
+    score += std::min(10, upper_count);   // max 10
+    score += std::min(10, digit_count);   // max 10
+    score += std::min(10, symbol_count);  // max 10
 
     // Max 40 from density; combined with length+presence this will usually land in 0–90 before penalties.
     return score;

@@ -17,31 +17,21 @@ public:
 
     // lifecycle & behaviour
     bool LoadUser(const User &user);
-    //bool DeleteUser(const std::string &username);
-    bool CreateUser(const std::string &username, const std::string &masterPassword);
+    bool CreateUser(const std::string &username, const std::string &master_password);
     void addItemToUser(const Item &item);
     void updateItemInUser(const Item &item);
     void removeItemInUser(const Item &item);
 
-    bool changeMasterPassword(const std::string &masterPassword, const std::string &newMasterPassword);
+    bool changeMasterPassword(const std::string &master_password, const std::string &new_master_password);
 
-    // void removeItemFromUser(int itemId);
-
-    //void ComputeUserLockout(const std::string &username);
-
-    //void setMaxLoginAttempts(int n);
     void setLockoutSeconds(int seconds);
 
-    bool addItemtoList(Item &newItem);
+    bool addItemtoList(Item &new_item);
 
 private:
-    DatabaseManager* m_db{nullptr};
-    EncryptionManager* m_enc{nullptr};
-    ApplicationContext& m_ctx;
-
-    // config
-    //int m_maxAttempts;
-    //int m_lockoutSeconds;
+    DatabaseManager* db_{nullptr};
+    EncryptionManager* enc_{nullptr};
+    ApplicationContext& ctx_;
 };
 
 

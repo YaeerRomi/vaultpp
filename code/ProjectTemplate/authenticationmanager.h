@@ -12,9 +12,9 @@ class AuthenticationManager {
 public:
     struct LoginResult {
         bool success{false};
-        bool lockedOut{false};
-        int attemptsRemaining{0};
-        int lockoutSecondsRemaining{0};
+        bool locked_out{false};
+        int attempts_remaining{0};
+        int lockout_seconds_remaining{0};
         std::string message;
     };
 
@@ -25,14 +25,14 @@ public:
     LoginResult isValidLogin(const std::string &username, const std::string &password);
 
 private:
-    DatabaseManager* m_db{nullptr};
-    EncryptionManager* m_enc{nullptr};
-    ApplicationContext* m_ctx{nullptr};
+    DatabaseManager* db_{nullptr};
+    EncryptionManager* enc_{nullptr};
+    ApplicationContext* ctx_{nullptr};
 
     LoginResult handleFailedLoginAttempt(const std::string& username,
-                                         int currentAttempts,
+                                         int current_attempts,
                                          const QDateTime& now,
-                                         int persistedLockoutSeconds);
+                                         int persisted_lockout_seconds);
     void resetUserLockout(const std::string& username);
 };
 

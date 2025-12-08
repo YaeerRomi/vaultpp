@@ -8,20 +8,20 @@ class PasswordGenerator
 {
 public:
     struct Options {
-        bool useLowercase;
-        bool useUppercase;
-        bool useDigits;
-        bool useSymbols;
-        int  minLength;
-        int  maxLength;
+        bool use_lowercase;
+        bool use_uppercase;
+        bool use_digits;
+        bool use_symbols;
+        int  min_length;
+        int  max_length;
 
         Options()
-            : useLowercase(true),
-            useUppercase(true),
-            useDigits(true),
-            useSymbols(true),
-            minLength(4),
-            maxLength(64)
+            : use_lowercase(true),
+            use_uppercase(true),
+            use_digits(true),
+            use_symbols(true),
+            min_length(4),
+            max_length(64)
         {}
     };
 
@@ -43,7 +43,7 @@ private:
 
     void buildAlphabets();
     char randomFrom(const std::string& charset);
-    std::size_t randomIndex(std::size_t maxExclusive);
+    std::size_t randomIndex(std::size_t max_exclusive);
     void shuffleInPlace(std::string& s);
 };
 

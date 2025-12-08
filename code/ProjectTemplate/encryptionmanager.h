@@ -17,16 +17,16 @@ private:
 public:
     static EncryptionManager& getInstance();
 
-    std::string hashMasterPassword(const std::string& plainText);
+    std::string hashMasterPassword(const std::string& plain_text);
 
-    bool verifyMasterPassword(const std::string& storedHash, const std::string& attempt);
+    bool verifyMasterPassword(const std::string& stored_hash, const std::string& attempt);
 
-    std::string deriveKeyFromMasterPasswordB64(const std::string& password, const std::string& kdfSaltB64);
+    std::string deriveKeyFromMasterPasswordB64(const std::string& password, const std::string& kdf_salt_b64);
 
     std::string generateKdfSalt();
 
-    std::string encryptPasswordEntry(const std::string& plaintext, const std::string& keyB64);
-    std::string decryptPasswordEntry(const std::string& blobB64, const std::string& keyB64);
+    std::string encryptPasswordEntry(const std::string& plaintext, const std::string& key_b64);
+    std::string decryptPasswordEntry(const std::string& blob_b64, const std::string& key_b64);
 
     EncryptionManager(const EncryptionManager&) = delete;
     EncryptionManager& operator=(const EncryptionManager&) = delete;

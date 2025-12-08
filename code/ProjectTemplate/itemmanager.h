@@ -11,7 +11,7 @@ class UserManager;
 class ItemManager {
 
 public:
-    explicit ItemManager(User& cur, DatabaseManager* db = nullptr, EncryptionManager* enc = nullptr, UserManager* uMgr = nullptr);
+    explicit ItemManager(User& cur, DatabaseManager* db = nullptr, EncryptionManager* enc = nullptr, UserManager* user_manager = nullptr);
 
     // CRUD Methods
     int addItem(const Item& item);
@@ -21,9 +21,9 @@ public:
 
 private:
     User& cur_;
-    DatabaseManager* db_;
-    EncryptionManager* enc_;
-    UserManager* uMgr_;
+    DatabaseManager* db_{nullptr};
+    EncryptionManager* enc_{nullptr};
+    UserManager* user_{nullptr};
 };
 
 #endif // ITEMMANAGER_H

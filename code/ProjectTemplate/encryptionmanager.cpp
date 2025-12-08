@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <vector>
 #include <cstring>
+#include <array>
 
 // Helper Function Base 64 Converters
 std::string EncryptionManager::toB64(const unsigned char* data, size_t n) {
@@ -42,11 +43,11 @@ EncryptionManager& EncryptionManager::getInstance() {
     return inst;
 }
 
-std::string EncryptionManager::hashMasterPassword (const std::string& plaintext) {
+std::string EncryptionManager::hashMasterPassword (const std::string& plain_text) {
     char out[crypto_pwhash_STRBYTES];
 
     if (crypto_pwhash_str(out,
-                          plaintext.c_str(), plaintext.size(),
+                          plain_text.c_str(), plain_text.size(),
                           crypto_pwhash_OPSLIMIT_MODERATE,
                           crypto_pwhash_MEMLIMIT_MODERATE) != 0) {
         throw std::runtime_error("password hashing failed (OOM?)");
@@ -55,8 +56,8 @@ std::string EncryptionManager::hashMasterPassword (const std::string& plaintext)
     return std::string(out);
 }
 
-bool EncryptionManager::verifyMasterPassword(const std::string& storedHash, const std::string& attempt) {
-    int result = crypto_pwhash_str_verify(storedHash.c_str(), attempt.c_str(), attempt.size());
+bool EncryptionManager::verifyMasterPassword(const std::string& stored_hash, const std::string& attempt) {
+    int result = crypto_pwhash_str_verify(stored_hash.c_str(), attempt.c_str(), attempt.size());
     return result == 0;
 }
 
@@ -68,9 +69,9 @@ std::string EncryptionManager::generateKdfSalt() {
 
 
 std::string EncryptionManager::deriveKeyFromMasterPasswordB64(
-    const std::string& password, const std::string& kdfSaltB64)
+    const std::string& password, const std::string& kdf_salt_b64)
 {
-    auto salt = fromB64(kdfSaltB64);
+    auto salt = fromB64(kdf_salt_b64);
     if (salt.size() != crypto_pwhash_SALTBYTES)
         throw std::invalid_argument("KDF salt must be crypto_pwhash_SALTBYTES");
 
@@ -87,10 +88,10 @@ std::string EncryptionManager::deriveKeyFromMasterPasswordB64(
 }
 
 
-std::string EncryptionManager::encryptPasswordEntry(const std::string& plaintext, const std::string& keyB64) {
+std::string EncryptionManager::encryptPasswordEntry(const std::string& plaintext, const std::string& key_b64) {
 
     // Decode key
-    auto key = fromB64(keyB64);
+    auto key = fromB64(key_b64);
     if (key.size() != crypto_aead_xchacha20poly1305_ietf_KEYBYTES) {
         throw std::invalid_argument("encryptPasswordEntry: bad key size");
     }
@@ -132,14 +133,14 @@ std::string EncryptionManager::encryptPasswordEntry(const std::string& plaintext
     return out;
 }
 
-std::string EncryptionManager::decryptPasswordEntry(const std::string& blobB64, const std::string& keyB64) {
+std::string EncryptionManager::decryptPasswordEntry(const std::string& blob_b64, const std::string& key_b64) {
 
-    auto key = fromB64(keyB64);
+    auto key = fromB64(key_b64);
     if (key.size() != crypto_aead_xchacha20poly1305_ietf_KEYBYTES) {
         throw std::invalid_argument("decryptPasswordEntry: bad key size");
     }
 
-    auto blob = fromB64(blobB64);
+    auto blob = fromB64(blob_b64);
 
     const size_t NONCE_LEN = crypto_aead_xchacha20poly1305_ietf_NPUBBYTES;
     const size_t MAC_LEN   = crypto_aead_xchacha20poly1305_ietf_ABYTES;
@@ -173,4 +174,3 @@ std::string EncryptionManager::decryptPasswordEntry(const std::string& blobB64, 
     plaintext.resize(static_cast<size_t>(plaintext_len));
     return plaintext;
 }
-

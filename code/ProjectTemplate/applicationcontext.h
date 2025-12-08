@@ -1,6 +1,8 @@
 #ifndef APPLICATIONCONTEXT_H
 #define APPLICATIONCONTEXT_H
 
+#include <optional>
+
 #include "user.h"
 
 class ApplicationContext {
@@ -17,16 +19,13 @@ public:
     // Getters
     std::optional<User> getCurrentUser() const;
 
-    int getMaxLoginAttemps() const;
+    int getMaxLoginAttempts() const;
     int getLockoutSeconds() const;
 
 private:
-    User currentUser{};
-    int maxLoginAttempts{3};
-    int lockoutSeconds{60};
-
+    User current_user_{};
+    int max_login_attempts_{3};
+    int lockout_seconds_{60};
 };
-
-
 
 #endif // APPLICATIONCONTEXT_H

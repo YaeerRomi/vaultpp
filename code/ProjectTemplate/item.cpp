@@ -8,46 +8,46 @@ Item::Item( const int id,
             const std::string& password,
             const std::string& url,
             const std::string& note)
-    : id_(id), title(title), username(username), password(password), url(url), note(note)
+    : id_(id), title_(title), username_(username), password_(password), url_(url), note_(note)
 {}
 
 // Getters
 int Item::getId() const {return id_;}
-std::string Item::getTitle() const {return title;}
-std::string Item::getUsername() const {return username;}
-std::string Item::getPassword() const {return password;}
-std::string Item::getURL() const {return url;}
-std::string Item::getNote()  const {return note;}
+std::string Item::getTitle() const {return title_;}
+std::string Item::getUsername() const {return username_;}
+std::string Item::getPassword() const {return password_;}
+std::string Item::getURL() const {return url_;}
+std::string Item::getNote()  const {return note_;}
 
 // Setters
-bool Item::setId(int newId) {
-    if (!newId) return false;
-    id_ = newId;
+bool Item::setId(int new_id) {
+    if (!new_id) return false;
+    id_ = new_id;
     return true;
 }
-bool Item::setTitle(const std::string& newTitle) {
-    if (newTitle.empty()) return false;
-    title = newTitle;
+bool Item::setTitle(const std::string& new_title) {
+    if (new_title.empty()) return false;
+    title_ = new_title;
     return true;
 }
-bool Item::setUsername(const std::string& newUsername) {
-    if (newUsername.empty()) return false;
-    username = newUsername;
+bool Item::setUsername(const std::string& new_username) {
+    if (new_username.empty()) return false;
+    username_ = new_username;
     return true;
 }
-bool Item::setPassword(const std::string& newPassword) {
-    if (newPassword.empty()) return false;
-    password = newPassword; //
+bool Item::setPassword(const std::string& new_password) {
+    if (new_password.empty()) return false;
+    password_ = new_password; //
     return true;
 }
-bool Item::setURL(const std::string& newURL) {
-    if (newURL.empty()) return false;
-    url = newURL;
+bool Item::setURL(const std::string& new_url) {
+    if (new_url.empty()) return false;
+    url_ = new_url;
     return true;
 }
-bool Item::setNote(const std::string& newNote) {
-    if (newNote.empty()) return false;
-    note = newNote;
+bool Item::setNote(const std::string& new_note) {
+    if (new_note.empty()) return false;
+    note_ = new_note;
     return true;
 }
 

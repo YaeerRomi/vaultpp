@@ -15,18 +15,18 @@ VaultController::VaultController(ApplicationContext* ctx,
                          DatabaseManager* db,
                          EncryptionManager* enc,
                          AuthenticationManager* auth,
-                         UserManager* userMgr)
+                         UserManager* user_manager)
     : ctx_(ctx),
       db_(db),
       enc_(enc),
       auth_(auth),
-      userMgr_(userMgr)
+      user_(user_manager)
 { }
 
 AuthenticationManager::LoginResult VaultController::login(const std::string& username, const std::string& password)
 {
     AuthenticationManager::LoginResult result;
-    if (!auth_ || !userMgr_) {
+    if (!auth_ || !user_) {
         result.message = "Internal error: missing services.";
         return result;
     }
@@ -34,23 +34,23 @@ AuthenticationManager::LoginResult VaultController::login(const std::string& use
     result = auth_->isValidLogin(username, password);
     if (!result.success) return result;
 
-    User lookup;
-    lookup.setUsername(username);
-    if (!userMgr_->LoadUser(lookup)) {
+    User lookup_user;
+    lookup_user.setUsername(username);
+    if (!user_->LoadUser(lookup_user)) {
         result.success = false;
         result.message = "Failed to load user.";
         return result;
     }
 
     refreshWorkingUserFromContext();
-    if (!workingUser_) {
+    if (!working_user_) {
         result.success = false;
         result.message = "Failed to set working user.";
         return result;
     }
 
     ensureItemManager();
-    if (itemMgr_ && !itemMgr_->loadItems()) {
+    if (item_mgr_ && !item_mgr_->loadItems()) {
         qWarning() << "VaultController::login: failed to load items for user" << QString::fromStdString(username);
     }
 
@@ -61,15 +61,15 @@ AuthenticationManager::LoginResult VaultController::login(const std::string& use
 
 bool VaultController::signup(const std::string& username, const std::string& password)
 {
-    if (!userMgr_) return false;
-    bool ok = userMgr_->CreateUser(username, password);
+    if (!user_) return false;
+    bool ok = user_->CreateUser(username, password);
     refreshWorkingUserFromContext();
     return ok;
 }
 
-bool VaultController::changeMasterPassword(const std::string &currentPw, const std::string &newPw)
+bool VaultController::changeMasterPassword(const std::string &current_pw, const std::string &new_pw)
 {
-    if (!ctx_ || !userMgr_) {
+    if (!ctx_ || !user_) {
         return false;
     }
 
@@ -80,7 +80,7 @@ bool VaultController::changeMasterPassword(const std::string &currentPw, const s
 
     User user = *opt;
 
-    bool ok = userMgr_->changeMasterPassword(currentPw, newPw);
+    bool ok = user_->changeMasterPassword(current_pw, new_pw);
     if (!ok) {
         return false;
     }
@@ -101,13 +101,13 @@ bool VaultController::changeCurrentUserLockoutSeconds(int seconds)
         return false;
     }
 
-    auto maybeUser = ctx_->getCurrentUser();
-    if (!maybeUser.has_value()) {
+    auto maybe_user = ctx_->getCurrentUser();
+    if (!maybe_user.has_value()) {
         qWarning() << "No current user in ApplicationContext.";
         return false;
     }
 
-    User user = maybeUser.value();
+    User user = maybe_user.value();
     user.setLockoutSeconds(seconds);
 
     // Persist to DB
@@ -125,19 +125,19 @@ bool VaultController::changeCurrentUserLockoutSeconds(int seconds)
 int VaultController::createItem(const Item& item)
 {
     ensureItemManager();
-    if (!itemMgr_) return -1;
+    if (!item_mgr_) return -1;
 
-    int createdId = itemMgr_->addItem(item);
-    if (createdId > 0) refreshWorkingUserFromContext();
-    return createdId;
+    int created_id = item_mgr_->addItem(item);
+    if (created_id > 0) refreshWorkingUserFromContext();
+    return created_id;
 }
 
 bool VaultController::updateItem(const Item& item)
 {
     ensureItemManager();
-    if (!itemMgr_) return false;
+    if (!item_mgr_) return false;
 
-    bool ok = itemMgr_->updateItem(item);
+    bool ok = item_mgr_->updateItem(item);
     if (ok) refreshWorkingUserFromContext();
     return ok;
 }
@@ -145,9 +145,9 @@ bool VaultController::updateItem(const Item& item)
 bool VaultController::deleteItem(const Item& item)
 {
     ensureItemManager();
-    if (!itemMgr_) return false;
+    if (!item_mgr_) return false;
 
-    bool ok = itemMgr_->deleteItem(item);
+    bool ok = item_mgr_->deleteItem(item);
     if (ok) refreshWorkingUserFromContext();
     return ok;
 }
@@ -155,24 +155,24 @@ bool VaultController::deleteItem(const Item& item)
 bool VaultController::reloadItems()
 {
     ensureItemManager();
-    if (!itemMgr_) return false;
+    if (!item_mgr_) return false;
 
-    bool ok = itemMgr_->loadItems();
+    bool ok = item_mgr_->loadItems();
     if (ok) syncContextFromWorkingUser();
     return ok;
 }
 
 std::optional<User> VaultController::currentUser() const
 {
-    if (workingUser_) return workingUser_;
+    if (working_user_) return working_user_;
     if (!ctx_) return std::nullopt;
     return ctx_->getCurrentUser();
 }
 
 void VaultController::logout()
 {
-    itemMgr_.reset();
-    workingUser_.reset();
+    item_mgr_.reset();
+    working_user_.reset();
     if (ctx_) {
         ctx_->clearCurrentUser();
     }
@@ -180,25 +180,25 @@ void VaultController::logout()
 
 void VaultController::setWorkingUser(const User& user)
 {
-    if (!workingUser_) workingUser_.emplace(user);
-    else *workingUser_ = user;
+    if (!working_user_) working_user_.emplace(user);
+    else *working_user_ = user;
     ensureItemManager();
 }
 
 void VaultController::ensureItemManager()
 {
-    if (!workingUser_) {
+    if (!working_user_) {
         refreshWorkingUserFromContext();
-        if (!workingUser_) return;
+        if (!working_user_) return;
     }
-    if (!itemMgr_) {
-        itemMgr_ = std::make_unique<ItemManager>(*workingUser_, db_, enc_, userMgr_);
+    if (!item_mgr_) {
+        item_mgr_ = std::make_unique<ItemManager>(*working_user_, db_, enc_, user_);
     }
 }
 
 void VaultController::syncContextFromWorkingUser()
 {
-    if (ctx_ && workingUser_) ctx_->setCurrentUser(*workingUser_);
+    if (ctx_ && working_user_) ctx_->setCurrentUser(*working_user_);
 }
 
 void VaultController::refreshWorkingUserFromContext()

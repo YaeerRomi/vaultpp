@@ -2,18 +2,18 @@
 #include <QDir>
 
 
-DatabaseManager::DatabaseManager() : m_db(QSqlDatabase::addDatabase("QSQLITE"))
+DatabaseManager::DatabaseManager() : db_(QSqlDatabase::addDatabase("QSQLITE"))
 {
     QString path = QDir::currentPath();
 
-    QDir dbDir(path);
-    if (!dbDir.exists("database")) {
+    QDir db_dir(path);
+    if (!db_dir.exists("database")) {
         qWarning() << "Database directory doesn't exist, creating it";
-        dbDir.mkdir("database");
+        db_dir.mkdir("database");
     }
 
-    m_db.setDatabaseName(path + "/database/vault.db");
-    qWarning() << "Database path set to:" << m_db.databaseName();
+    db_.setDatabaseName(path + "/database/vault.db");
+    qWarning() << "Database path set to:" << db_.databaseName();
 
     init();
 }
@@ -23,13 +23,13 @@ DatabaseManager::~DatabaseManager() {
 }
 
 bool DatabaseManager::open() {
-    if (m_db.open()) return true;
-    qWarning() << "DatabaseManager::open failed:" << m_db.lastError().text();
+    if (db_.open()) return true;
+    qWarning() << "DatabaseManager::open failed:" << db_.lastError().text();
     return false;
 }
 
 void DatabaseManager::close() {
-    m_db.close();
+    db_.close();
 }
 
 bool DatabaseManager::init() {
@@ -43,7 +43,7 @@ bool DatabaseManager::createTables() {
     QSqlQuery query;
     bool ok = query.exec("CREATE TABLE IF NOT EXISTS users "
                          "(id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                         "login_id TEXT NOT NULL UNIQUE, "
+                         "username TEXT NOT NULL UNIQUE, "
                          "hashed_password TEXT NOT NULL, "
                          "kdf_salt TEXT NOT NULL,"
                          "failed_login_attempts INTEGER DEFAULT 0,"
@@ -68,14 +68,13 @@ bool DatabaseManager::createTables() {
 bool DatabaseManager::insertUser(const User& user) {
     if (!open()) return false;
 
-    QSqlQuery query;
-    query.prepare("INSERT INTO users (login_id, hashed_password, kdf_salt) VALUES (?, ?, ?)");
+    QSqlQuery query(db_);
+    query.prepare("INSERT INTO users (username, hashed_password, kdf_salt) "
+                  "VALUES (:username, :hash, :salt)");
 
-    query.addBindValue(QString::fromStdString(user.getUsername()));
-    query.addBindValue(QString::fromStdString(user.getMasterHash().c_str()));
-
-    query.addBindValue(QString::fromStdString((user.getKdfSalt())));
-    //query.addBindValue(user.getAttempts());
+    query.bindValue(":username", QString::fromStdString(user.getUsername()));
+    query.bindValue(":hash", QString::fromStdString(user.getMasterHash()));
+    query.bindValue(":salt", QString::fromStdString(user.getKdfSalt()));
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::insertUser failed:" << query.lastError().text();
@@ -87,24 +86,24 @@ bool DatabaseManager::insertUser(const User& user) {
 }
 
 // User methods
-std::optional<User> DatabaseManager::getUser(const std::string& login_id) {
-    bool openedHere = false;
-    if (!m_db.isOpen()) {
+std::optional<User> DatabaseManager::getUser(const std::string& username) {
+    bool opened_here = false;
+    if (!db_.isOpen()) {
         if (!open()) return std::nullopt;
-        openedHere = true;
+        opened_here = true;
     }
 
-    QSqlQuery query(m_db);
+    QSqlQuery query(db_);
     query.prepare(
-        "SELECT login_id, hashed_password, kdf_salt, max_lockout_duration_secs "
-        "FROM users WHERE login_id = :login_id"
+        "SELECT username, hashed_password, kdf_salt, max_lockout_duration_secs "
+        "FROM users WHERE username = :username"
         );
-    query.bindValue(":login_id", QString::fromStdString(login_id));
+    query.bindValue(":username", QString::fromStdString(username));
 
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::getUser query failed:" << query.lastError().text();
-        if (openedHere) close();
+        if (opened_here) close();
         return std::nullopt;
     }
 
@@ -117,34 +116,34 @@ std::optional<User> DatabaseManager::getUser(const std::string& login_id) {
         // 🔑 load lockout duration from DB
         user.setLockoutSeconds(query.value(3).toInt());
 
-        if (openedHere) close();
+        if (opened_here) close();
         return user;
     }
 
-    if (openedHere) close();
+    if (opened_here) close();
     return std::nullopt;
 }
 
-int DatabaseManager::getUserId(const std::string& login_id) {
-    bool openedHere = false;
-    if (!m_db.isOpen()) {
+int DatabaseManager::getUserId(const std::string& username) {
+    bool opened_here = false;
+    if (!db_.isOpen()) {
         if (!open()) return 0;
-        openedHere = true;
+        opened_here = true;
     }
 
-    QSqlQuery query;
+    QSqlQuery query(db_);
 
-    query.prepare("SELECT id FROM users WHERE login_id = ?");
-    query.addBindValue(QString::fromStdString(login_id));
+    query.prepare("SELECT id FROM users WHERE username = :username");
+    query.bindValue(":username", QString::fromStdString(username));
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::getUserId query failed:" << query.lastError().text();
-        if (openedHere) close();
+        if (opened_here) close();
         return 0;
     }
 
     int id = query.next() ? query.value(0).toInt() : 0;
-    if (openedHere) close();
+    if (opened_here) close();
     return id;
 }
 // bool deleteUser(const std::string& username);
@@ -152,15 +151,15 @@ int DatabaseManager::getUserId(const std::string& login_id) {
 bool DatabaseManager::updateUser(const User& user) {
     if (!open()) return false;
 
-    QSqlQuery query;
+    QSqlQuery query(db_);
     query.prepare("UPDATE users "
-                  "SET hashed_password = ?, kdf_salt = ?, max_lockout_duration_secs = ? "
-                  "WHERE login_id = ?");
+                  "SET hashed_password = :hash, kdf_salt = :salt, max_lockout_duration_secs = :max_secs "
+                  "WHERE username = :username");
 
-    query.addBindValue(QString::fromStdString(user.getMasterHash()));
-    query.addBindValue(QString::fromStdString(user.getKdfSalt()));
-    query.addBindValue(user.getLockoutSeconds());
-    query.addBindValue(QString::fromStdString(user.getUsername()));
+    query.bindValue(":hash", QString::fromStdString(user.getMasterHash()));
+    query.bindValue(":salt", QString::fromStdString(user.getKdfSalt()));
+    query.bindValue(":max_secs", user.getLockoutSeconds());
+    query.bindValue(":username", QString::fromStdString(user.getUsername()));
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::updateUser failed:" << query.lastError().text();
@@ -174,13 +173,13 @@ bool DatabaseManager::updateUser(const User& user) {
 
 // Item Methods
 int DatabaseManager::insertItem(const User& user, const Item& item) {
-    bool openedHere = false;
-    if (!m_db.isOpen()) {
+    bool opened_here = false;
+    if (!db_.isOpen()) {
         if (!open()) return 0;
-        openedHere = true;
+        opened_here = true;
     }
 
-    QSqlQuery query;
+    QSqlQuery query(db_);
 
     int id = getUserId(user.getUsername());
     if (id == 0) {
@@ -190,39 +189,40 @@ int DatabaseManager::insertItem(const User& user, const Item& item) {
     }
 
     query.prepare("INSERT INTO items (user_id, title, username, password, url, note) "
-                  "VALUES (?, ?, ?, ?, ?, ?)");
-    query.addBindValue(id);
-    query.addBindValue(QString::fromStdString(item.getTitle()));
-    query.addBindValue(QString::fromStdString(item.getUsername()));
-    query.addBindValue(QString::fromStdString(item.getPassword()));
-    query.addBindValue(QString::fromStdString(item.getURL()));
-    query.addBindValue(QString::fromStdString(item.getNote()));
+                  "VALUES (:user_id, :title, :username, :password, :url, :note)");
+    query.bindValue(":user_id", id);
+    query.bindValue(":title", QString::fromStdString(item.getTitle()));
+    query.bindValue(":username", QString::fromStdString(item.getUsername()));
+    query.bindValue(":password", QString::fromStdString(item.getPassword()));
+    query.bindValue(":url", QString::fromStdString(item.getURL()));
+    query.bindValue(":note", QString::fromStdString(item.getNote()));
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::insertItem failed:" << query.lastError().text();
-        if (openedHere) close();
+        if (opened_here) close();
         return 0;
     }
 
-    QVariant lastId = query.lastInsertId();
-    int newId = (lastId.isValid() ? lastId.toInt() : 0);
+    QVariant last_id = query.lastInsertId();
+    int new_id = (last_id.isValid() ? last_id.toInt() : 0);
 
 
-    if (openedHere) close();
-    return newId;
+    if (opened_here) close();
+    return new_id;
 }
 
 bool DatabaseManager::updateItemById(int id, const Item &item) {
     if (!open()) return false;
 
-    QSqlQuery q;
-    q.prepare("UPDATE items SET title = ?, username = ?, password = ?, url = ?, note = ? WHERE id = ?");
-    q.addBindValue(QString::fromStdString(item.getTitle()));
-    q.addBindValue(QString::fromStdString(item.getUsername()));
-    q.addBindValue(QString::fromStdString(item.getPassword()));
-    q.addBindValue(QString::fromStdString(item.getURL()));
-    q.addBindValue(QString::fromStdString(item.getNote()));
-    q.addBindValue(id);
+    QSqlQuery q(db_);
+    q.prepare("UPDATE items SET title = :title, username = :username, password = :password, "
+              "url = :url, note = :note WHERE id = :id");
+    q.bindValue(":title", QString::fromStdString(item.getTitle()));
+    q.bindValue(":username", QString::fromStdString(item.getUsername()));
+    q.bindValue(":password", QString::fromStdString(item.getPassword()));
+    q.bindValue(":url", QString::fromStdString(item.getURL()));
+    q.bindValue(":note", QString::fromStdString(item.getNote()));
+    q.bindValue(":id", id);
 
     bool ok = q.exec();
     if (!ok) qWarning() << q.lastError().text();
@@ -231,119 +231,119 @@ bool DatabaseManager::updateItemById(int id, const Item &item) {
 }
 
 bool DatabaseManager::deleteItemById(const User& user, int id, const Item& item) {
-    bool openedHere = false;
-    if (!m_db.isOpen()) {
+    bool opened_here = false;
+    if (!db_.isOpen()) {
         if (!open()) return false;
-        openedHere = true;
+        opened_here = true;
     }
 
-    QSqlQuery query;
+    QSqlQuery query(db_);
 
-    int uId = getUserId(user.getUsername());
+    int user_id = getUserId(user.getUsername());
 
-    query.prepare("DELETE FROM items WHERE id = ? AND user_id = ?");
-    query.addBindValue(id);
-    query.addBindValue(uId);
+    query.prepare("DELETE FROM items WHERE id = :id AND user_id = :user_id");
+    query.bindValue(":id", id);
+    query.bindValue(":user_id", user_id);
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::deleteItemById failed:" << query.lastError().text();
-        if (openedHere) close();
+        if (opened_here) close();
         return false;
     }
 
-    if (openedHere) close();
+    if (opened_here) close();
     return true;
 }
 
-DatabaseManager::LockoutState DatabaseManager::getLockoutState(const std::string& login_id) {
+DatabaseManager::LockoutState DatabaseManager::getLockoutState(const std::string& username) {
     LockoutState state;
-    bool openedHere = false;
-    if (!m_db.isOpen()) {
+    bool opened_here = false;
+    if (!db_.isOpen()) {
         if (!open()) return state;
-        openedHere = true;
+        opened_here = true;
     }
 
-    QSqlQuery query;
-    query.prepare("SELECT failed_login_attempts, lockout_until FROM users WHERE login_id = ?");
-    query.addBindValue(QString::fromStdString(login_id));
+    QSqlQuery query(db_);
+    query.prepare("SELECT failed_login_attempts, lockout_until FROM users WHERE username = :username");
+    query.bindValue(":username", QString::fromStdString(username));
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::getLockoutState failed:" << query.lastError().text();
-        if (openedHere) close();
+        if (opened_here) close();
         return state;
     }
 
     if (query.next()) {
-        state.failedAttempts = query.value(0).toInt();
-        QString lockoutTimeStr = query.value(1).toString();
-        state.lockoutUntil = QDateTime::fromString(lockoutTimeStr, Qt::ISODate);
+        state.failed_attempts = query.value(0).toInt();
+        QString lockout_time_str = query.value(1).toString();
+        state.lockout_until = QDateTime::fromString(lockout_time_str, Qt::ISODate);
     }
 
-    if (openedHere) close();
+    if (opened_here) close();
     return state;
 }
-bool DatabaseManager::updateFailedLoginAttempts(const std::string& login_id, int newAttempts) {
-    bool openedHere = false;
-    if (!m_db.isOpen()) {
+bool DatabaseManager::updateFailedLoginAttempts(const std::string& username, int new_attempts) {
+    bool opened_here = false;
+    if (!db_.isOpen()) {
         if (!open()) return false;
-        openedHere = true;
+        opened_here = true;
     }
 
-    QSqlQuery query;
-    query.prepare("UPDATE users SET failed_login_attempts = ? WHERE login_id = ?");
-    query.addBindValue(newAttempts);
-    query.addBindValue(QString::fromStdString(login_id));
+    QSqlQuery query(db_);
+    query.prepare("UPDATE users SET failed_login_attempts = :attempts WHERE username = :username");
+    query.bindValue(":attempts", new_attempts);
+    query.bindValue(":username", QString::fromStdString(username));
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::updateFailedLoginAttempts failed:" << query.lastError().text();
-        if (openedHere) close();
+        if (opened_here) close();
         return false;
     }
 
-    if (openedHere) close();
+    if (opened_here) close();
     return true;
 }
 
-bool DatabaseManager::setLockoutTime(const std::string& login_id, const QDateTime& lockout_until) {
-    bool openedHere = false;
-    if (!m_db.isOpen()) {
+bool DatabaseManager::setLockoutTime(const std::string& username, const QDateTime& lockout_until) {
+    bool opened_here = false;
+    if (!db_.isOpen()) {
         if (!open()) return false;
-        openedHere = true;
+        opened_here = true;
     }
 
-    QSqlQuery query;
-    query.prepare("UPDATE users SET lockout_until = ? WHERE login_id = ?");
-    query.addBindValue(lockout_until.toString(Qt::ISODate));
-    query.addBindValue(QString::fromStdString(login_id));
+    QSqlQuery query(db_);
+    query.prepare("UPDATE users SET lockout_until = :lockout_until WHERE username = :username");
+    query.bindValue(":lockout_until", lockout_until.toString(Qt::ISODate));
+    query.bindValue(":username", QString::fromStdString(username));
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::setLockoutTime failed:" << query.lastError().text();
-        if (openedHere) close();
+        if (opened_here) close();
         return false;
     }
 
-    if (openedHere) close();
+    if (opened_here) close();
     return true;
 
 }
-bool DatabaseManager::resetLockoutState(const std::string& login_id) {
-    bool openedHere = false;
-    if (!m_db.isOpen()) {
+bool DatabaseManager::resetLockoutState(const std::string& username) {
+    bool opened_here = false;
+    if (!db_.isOpen()) {
         if (!open()) return false;
-        openedHere = true;
+        opened_here = true;
     }
 
-    QSqlQuery query;
-    query.prepare("UPDATE users SET failed_login_attempts = 0, lockout_until = NULL WHERE login_id = ?");
-    query.addBindValue(QString::fromStdString(login_id));
+    QSqlQuery query(db_);
+    query.prepare("UPDATE users SET failed_login_attempts = 0, lockout_until = NULL WHERE username = :username");
+    query.bindValue(":username", QString::fromStdString(username));
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::resetLockoutState failed:" << query.lastError().text();
-        if (openedHere) close();
+        if (opened_here) close();
         return false;
     }
 
-    if (openedHere) close();
+    if (opened_here) close();
     return true;
 
 }
@@ -352,12 +352,12 @@ std::vector<Item> DatabaseManager::getItemsForUser(const User& user) {
     std::vector<Item> items;
     if (!open()) return items;
 
-    QSqlQuery query;
+    QSqlQuery query(db_);
 
-    int id = getUserId(user.getUsername());
+    int user_id = getUserId(user.getUsername());
 
-    query.prepare("SELECT * FROM items WHERE user_id = ?");
-    query.addBindValue(id);
+    query.prepare("SELECT * FROM items WHERE user_id = :user_id");
+    query.bindValue(":user_id", user_id);
 
     if (!query.exec()) {
         qWarning() << "DatabaseManager::getItemsForUser failed:" << query.lastError().text();
@@ -369,12 +369,12 @@ std::vector<Item> DatabaseManager::getItemsForUser(const User& user) {
         // Indexes: 0=id, 1=user_id, 2=title, 3=username, 4=password, 5=url, 6=notes
         int id = query.value(0).toInt();
         std::string title = query.value(2).toString().toStdString();
-        std::string username = query.value(3).toString().toStdString();
+        std::string item_username = query.value(3).toString().toStdString();
         std::string password = query.value(4).toString().toStdString();
         std::string url = query.value(5).toString().toStdString();
         std::string note = query.value(6).toString().toStdString();
 
-        Item item(id, title, username, password, url, note);
+        Item item(id, title, item_username, password, url, note);
         items.push_back(item);
     }
 

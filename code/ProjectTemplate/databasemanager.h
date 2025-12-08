@@ -2,6 +2,9 @@
 #define DATABASEMANAGER_H
 
 
+#include <optional>
+#include <vector>
+
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QSqlError>
@@ -24,17 +27,17 @@ public:
 
     // Structure to hold the current presistent lockout state
     struct LockoutState {
-        int failedAttempts = 0;
-        QDateTime lockoutUntil;
+        int failed_attempts = 0;
+        QDateTime lockout_until;
         bool isLockedOut() const {
-            return lockoutUntil.isValid() && QDateTime::currentDateTime() < lockoutUntil;
+            return lockout_until.isValid() && QDateTime::currentDateTime() < lockout_until;
         }
     };
 
     // User methods
     bool insertUser(const User& user);
-    std::optional<User> getUser(const std::string& login_id);
-    int getUserId(const std::string& login_id);
+    std::optional<User> getUser(const std::string& username);
+    int getUserId(const std::string& username);
     // bool deleteUser(const std::strUing& username);
     bool updateUser(const User& user);
 
@@ -45,10 +48,10 @@ public:
     std::vector<Item> getItemsForUser(const User& user);
 
     // Lockout Methods
-    LockoutState getLockoutState(const std::string& login_id);
-    bool updateFailedLoginAttempts(const std::string& login_id, int newAttempts);
-    bool setLockoutTime(const std::string& login_id, const QDateTime& lockoutUntil);
-    bool resetLockoutState(const std::string& login_id);
+    LockoutState getLockoutState(const std::string& username);
+    bool updateFailedLoginAttempts(const std::string& username, int new_attempts);
+    bool setLockoutTime(const std::string& username, const QDateTime& lockout_until);
+    bool resetLockoutState(const std::string& username);
 
 
     // Getters
@@ -61,7 +64,7 @@ private:
     void close();
     bool createTables();
 
-    QSqlDatabase m_db;
+    QSqlDatabase db_;
 };
 
 #endif // DATABASEMANAGER_H

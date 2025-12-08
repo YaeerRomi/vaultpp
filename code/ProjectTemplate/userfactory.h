@@ -11,9 +11,9 @@ public:
     explicit UserFactory(EncryptionManager& enc);
 
     User createNewUser(const std::string& username,
-                       const std::string& masterPassword) const;
+                       const std::string& master_password) const;
 
-    User hydrateFromDatabaseRecord(const User& persistedUser) const;
+    User hydrateFromDatabaseRecord(const User& persisted_user) const;
 
 private:
     EncryptionManager& enc_;

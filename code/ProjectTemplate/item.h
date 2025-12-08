@@ -7,11 +7,11 @@
 class Item {
 private:
     int id_ = -1;
-    std::string title;
-    std::string username;
-    std::string password;
-    std::string url;
-    std::string note;
+    std::string title_;
+    std::string username_;
+    std::string password_;
+    std::string url_;
+    std::string note_;
 
 public:
     Item() = default;
@@ -32,11 +32,11 @@ public:
 
     // Setters
     bool setId(int id);
-    bool setTitle(const std::string& newTitle);
-    bool setUsername(const std::string& newUsername);
-    bool setPassword(const std::string& newPassword);
-    bool setURL(const std::string& newURL);
-    bool setNote(const std::string& newNotes);
+    bool setTitle(const std::string& new_title);
+    bool setUsername(const std::string& new_username);
+    bool setPassword(const std::string& new_password);
+    bool setURL(const std::string& new_url);
+    bool setNote(const std::string& new_note);
 
     // Display
     void display() const;

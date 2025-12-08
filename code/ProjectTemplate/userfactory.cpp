@@ -7,24 +7,24 @@ UserFactory::UserFactory(EncryptionManager& enc)
 {}
 
 User UserFactory::createNewUser(const std::string& username,
-                                const std::string& masterPassword) const
+                                const std::string& master_password) const
 {
     User user;
     user.setUsername(username);
 
-    std::string masterHash = enc_.hashMasterPassword(masterPassword);
-    user.setMasterHash(masterHash);
+    std::string master_hash = enc_.hashMasterPassword(master_password);
+    user.setMasterHash(master_hash);
 
     std::string salt = enc_.generateKdfSalt();
     user.setKdfSalt(salt);
 
-    user.setKey(enc_.deriveKeyFromMasterPasswordB64(masterHash, salt));
+    user.setKey(enc_.deriveKeyFromMasterPasswordB64(master_hash, salt));
     return user;
 }
 
-User UserFactory::hydrateFromDatabaseRecord(const User& persistedUser) const
+User UserFactory::hydrateFromDatabaseRecord(const User& persisted_user) const
 {
-    User hydrated = persistedUser;
+    User hydrated = persisted_user;
     const std::string& hash = hydrated.getMasterHash();
     const std::string& salt = hydrated.getKdfSalt();
 

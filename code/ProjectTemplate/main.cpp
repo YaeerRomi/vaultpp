@@ -48,8 +48,8 @@ int main(int argc, char **argv) {
     DatabaseManager db;
     auto &enc = EncryptionManager::getInstance();
     AuthenticationManager auth(&db, &enc, &ctx);
-    UserManager uMgr(ctx, &db, &enc);
-    VaultController controller(&ctx, &db, &enc, &auth, &uMgr);
+    UserManager user_mgr(ctx, &db, &enc);
+    VaultController controller(&ctx, &db, &enc, &auth, &user_mgr);
 
 
     LoginDialog login(nullptr, &ctx, &controller);

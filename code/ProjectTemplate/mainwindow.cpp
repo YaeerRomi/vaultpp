@@ -274,12 +274,12 @@ void MainWindow::onGeneratePasswordClicked()
 
     // Build options from checkboxes
     PasswordGenerator::Options opts;
-    opts.useLowercase = lowercaseCheckBox_ && lowercaseCheckBox_->isChecked();
-    opts.useUppercase = uppercaseCheckBox_ && uppercaseCheckBox_->isChecked();
-    opts.useDigits    = digitsCheckBox_    && digitsCheckBox_->isChecked();
-    opts.useSymbols   = symbolsCheckBox_   && symbolsCheckBox_->isChecked();
-    opts.minLength    = 4;
-    opts.maxLength    = 64;
+    opts.use_lowercase = lowercaseCheckBox_ && lowercaseCheckBox_->isChecked();
+    opts.use_uppercase = uppercaseCheckBox_ && uppercaseCheckBox_->isChecked();
+    opts.use_digits    = digitsCheckBox_    && digitsCheckBox_->isChecked();
+    opts.use_symbols   = symbolsCheckBox_   && symbolsCheckBox_->isChecked();
+    opts.min_length    = 4;
+    opts.max_length    = 64;
 
     int requestedLength = passwordLengthSlider_
                               ? passwordLengthSlider_->value()

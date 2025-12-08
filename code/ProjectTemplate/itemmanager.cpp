@@ -5,10 +5,11 @@
 #include "user.h"
 
 #include <QDebug>
+#include <algorithm>
 
 
-ItemManager::ItemManager(User& cur, DatabaseManager* db, EncryptionManager* enc, UserManager* uMgr)
-    : cur_(cur), db_(db), enc_(enc), uMgr_(uMgr)
+ItemManager::ItemManager(User& cur, DatabaseManager* db, EncryptionManager* enc, UserManager* user_manager)
+    : cur_(cur), db_(db), enc_(enc), user_(user_manager)
 {}
 
 // CRUD Methods
@@ -20,19 +21,19 @@ int ItemManager::addItem(const Item& item) {
 
 
     // Create Persist copy and encrypt password
-    Item persistItem = item;
+    Item persist_item = item;
     if (!enc_) {
         qWarning() << "ItemManager::addItem: no EncryptionManager";
         return -1;
     }
 
-    std::string userKey = cur_.getKey();
-    if (userKey.empty()) {
+    std::string user_key = cur_.getKey();
+    if (user_key.empty()) {
         qWarning() << "ItemManager::addItem: user key missing";
         return -1;
     }
-    std::string encrypted = enc_->encryptPasswordEntry(persistItem.getPassword(), userKey);
-    persistItem.setPassword(encrypted);
+    std::string encrypted = enc_->encryptPasswordEntry(persist_item.getPassword(), user_key);
+    persist_item.setPassword(encrypted);
 
 
     if (!db_) {
@@ -40,22 +41,22 @@ int ItemManager::addItem(const Item& item) {
         return -1;
     }
 
-    int createdId = db_->insertItem(cur_, persistItem);
-    if (createdId <= 0) {
+    int created_id = db_->insertItem(cur_, persist_item);
+    if (created_id <= 0) {
         qWarning() << "ItemManager::addItem: DB insert failed";
         return -1;
     }
 
-    Item inMemoryItem = item;
-    inMemoryItem.setId(createdId);
+    Item in_memory_item = item;
+    in_memory_item.setId(created_id);
 
-    if (!uMgr_) {
+    if (!user_) {
         qWarning() << "ItemManager::addItem: no ItemManager";
         return -1;
     }
 
-    uMgr_->addItemToUser(inMemoryItem);
-    return createdId;
+    user_->addItemToUser(in_memory_item);
+    return created_id;
 }
 bool ItemManager::deleteItem(const Item& item){
     int id = item.getId();
@@ -66,7 +67,7 @@ bool ItemManager::deleteItem(const Item& item){
         return false;
     }
 
-    uMgr_->removeItemInUser(item);
+    user_->removeItemInUser(item);
     return true;
 }
 
@@ -75,20 +76,20 @@ bool ItemManager::updateItem(const Item& item) {
     if (id <= 0) return false;
 
 
-    Item persistItem = item;
-    std::string userKey = cur_.getKey();
-    if (userKey.empty()) {
+    Item persist_item = item;
+    std::string user_key = cur_.getKey();
+    if (user_key.empty()) {
         qWarning() << "ItemManager::updateItem: user key missing";
         return false;
     }
-    persistItem.setPassword(enc_->encryptPasswordEntry(persistItem.getPassword(), userKey));
+    persist_item.setPassword(enc_->encryptPasswordEntry(persist_item.getPassword(), user_key));
 
-    if (!db_->updateItemById(id, persistItem)) {
+    if (!db_->updateItemById(id, persist_item)) {
         qWarning() << "ItemManager::updateItem: DB update failed";
         return false;
     }
 
-    uMgr_->updateItemInUser(item);
+    user_->updateItemInUser(item);
     return true;
 }
 
@@ -100,12 +101,12 @@ bool ItemManager::loadItems()
     }
 
     // Pull encrypted items from DB
-    std::vector<Item> encItems = db_->getItemsForUser(cur_);
-    std::vector<Item> decItems;
-    decItems.reserve(encItems.size());
+    std::vector<Item> enc_items = db_->getItemsForUser(cur_);
+    std::vector<Item> dec_items;
+    dec_items.reserve(enc_items.size());
 
-    std::string userKey = cur_.getKey();
-    if (userKey.empty()) {
+    std::string user_key = cur_.getKey();
+    if (user_key.empty()) {
         qWarning() << "ItemManager::loadItems: user key is empty – cannot decrypt items";
         // Option A: still load encrypted items into memory
         // for (auto &e : encItems) decItems.push_back(e);
@@ -113,27 +114,27 @@ bool ItemManager::loadItems()
         return false;
     }
 
-    for (auto &e : encItems) {
+    for (auto &e : enc_items) {
         Item d = e;
 
         const std::string &cipher = e.getPassword();
 
         // If there's no stored password, just pass the item through
         if (cipher.empty()) {
-            decItems.push_back(std::move(d));
+            dec_items.push_back(std::move(d));
             continue;
         }
 
         if (!enc_) {
             qWarning() << "ItemManager::loadItems: no EncryptionManager – keeping ciphertext in memory";
-            decItems.push_back(std::move(d));
+            dec_items.push_back(std::move(d));
             continue;
         }
 
         try {
-            std::string plain = enc_->decryptPasswordEntry(cipher, userKey);
+            std::string plain = enc_->decryptPasswordEntry(cipher, user_key);
             d.setPassword(plain);
-            decItems.push_back(std::move(d));
+            dec_items.push_back(std::move(d));
         } catch (const std::exception &ex) {
             qWarning() << "ItemManager::loadItems: failed to decrypt item id"
                        << e.getId() << ":" << ex.what();
@@ -142,10 +143,10 @@ bool ItemManager::loadItems()
 
             // Option B (debug-friendlier): keep it but mark the password as failed
             d.setPassword("<decryption failed>");
-            decItems.push_back(std::move(d));
+            dec_items.push_back(std::move(d));
         }
     }
 
-    cur_.setItems(decItems);
+    cur_.setItems(dec_items);
     return true;
 }
