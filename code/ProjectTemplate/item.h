@@ -4,9 +4,17 @@
 
 #include <string>
 
+/**
+ * @brief The Item class represents a single credential entry in the vault.
+ *
+ * It stores details such as the title, username, password, URL, and a note.
+ * It serves as a Data Transfer Object between the UI, Logic, and Database layers.
+ */
 class Item {
 private:
+    // Primary key for the item. -1 indicates not yet persisted.
     int id_ = -1;
+
     std::string title_;
     std::string username_;
     std::string password_;
@@ -14,7 +22,10 @@ private:
     std::string note_;
 
 public:
+    // Default constructor
     Item() = default;
+
+    // Parameterized constructor for creating a fully populated item
     Item(int id,
          const std::string& title,
          const std::string& username,
@@ -37,9 +48,6 @@ public:
     bool setPassword(const std::string& new_password);
     bool setURL(const std::string& new_url);
     bool setNote(const std::string& new_note);
-
-    // Display
-    void display() const;
 };
 
 #endif // ITEM_H

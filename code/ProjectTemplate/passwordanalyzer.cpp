@@ -6,6 +6,7 @@
 
 PasswordAnalyzer::PasswordAnalyzer() = default;
 
+// Analyzes the password and computes the total score
 PasswordAnalyzer::Category PasswordAnalyzer::analyze(const std::string &pw) {
     reset();
     pwd_ = pw;
@@ -17,6 +18,7 @@ PasswordAnalyzer::Category PasswordAnalyzer::analyze(const std::string &pw) {
 
     int total = 0;
 
+    // Calculate scores
     const int len_score      = lengthScore(pw);
     const int presence_score = detectVariety(pw);
     const int density_score  = scoreVariety(pw);
@@ -30,7 +32,7 @@ PasswordAnalyzer::Category PasswordAnalyzer::analyze(const std::string &pw) {
     if (isRepeating(pw)) total -= 10;
     if (isYear(pw))      total -= 10;
 
-    // Extra penalty if password only uses ONE character class
+    // Extra penalty if password only uses one character class
     bool has_lower  = false;
     bool has_upper  = false;
     bool has_digit  = false;
@@ -44,6 +46,8 @@ PasswordAnalyzer::Category PasswordAnalyzer::analyze(const std::string &pw) {
     }
 
     int types = (has_lower + has_upper + has_digit + has_symbol);
+
+    // Penalty: If only 1 type of character is used
     if (types == 1) {
         total -= 15;
     }
@@ -64,6 +68,7 @@ PasswordAnalyzer::Category PasswordAnalyzer::category() const {
     return scoreToCategory(score_);
 }
 
+// Converts the enum category to a human-readable string for UI display
 std::string PasswordAnalyzer::categoryToString(Category c) {
     switch (c) {
     case Category::VeryWeak:     return "Very Weak";
@@ -81,6 +86,7 @@ void PasswordAnalyzer::reset() {
     score_ = 0;
 }
 
+// Returns a score based on password length (longer is better)
 int PasswordAnalyzer::lengthScore(const std::string &pw) const {
     const int len = static_cast<int>(pw.size());
 
@@ -98,9 +104,10 @@ int PasswordAnalyzer::lengthScore(const std::string &pw) const {
     }
 
     // 15+ chars: up to ~60
-    return 46 + std::min(14, (len - 14) * 2); // 15→48, 16→50, ... up to max 60
+    return 46 + std::min(14, (len - 14) * 2); // 15→48, 16→50, up to max 60
 }
 
+// Returns points: +5 for every new character type used (max 20)
 int PasswordAnalyzer::detectVariety(const std::string &pw) const {
     bool has_lower  = false;
     bool has_upper  = false;
@@ -129,6 +136,7 @@ int PasswordAnalyzer::detectVariety(const std::string &pw) const {
     return types * 5;
 }
 
+// Returns points: Rewards using multiple characters of each type
 int PasswordAnalyzer::scoreVariety(const std::string &pw) const {
     int lower_count  = 0;
     int upper_count  = 0;
@@ -149,16 +157,18 @@ int PasswordAnalyzer::scoreVariety(const std::string &pw) const {
     score += std::min(10, digit_count);   // max 10
     score += std::min(10, symbol_count);  // max 10
 
-    // Max 40 from density; combined with length+presence this will usually land in 0–90 before penalties.
+    // Max 40 from density
     return score;
 }
 
+// Detects repeated sequences/patterns like "abcabc"
 bool PasswordAnalyzer::isSequence(const std::string &pw, int min_run) const {
     if (pw.size() < static_cast<std::size_t>(min_run)) {return false;}
 
     std::vector<std::pair<std::string, size_t>> found_sequences;
     int n = pw.length();
 
+    // Check for immediate repetition of substrings
     for (int len = 1; len <= n / 2; ++len) {
         for (int i = 0; i <= n - 2 * len; ++i) {
             std::string pattern = pw.substr(i, len);
@@ -170,11 +180,10 @@ bool PasswordAnalyzer::isSequence(const std::string &pw, int min_run) const {
         }
     }
 
-
-
     return found_sequences.size() > 0;
 }
 
+// Detects if a character repeats 3 or more times consecutively like "aaa"
 bool PasswordAnalyzer::isRepeating(const std::string &pw) const {
     if (pw.empty()) return false;
 
@@ -196,6 +205,7 @@ bool PasswordAnalyzer::isRepeating(const std::string &pw) const {
     return false;
 }
 
+// Detects years (1900-2099) inside the password
 bool PasswordAnalyzer::isYear(const std::string &pw) const {
     if (pw.size() < 4) return false;
 
@@ -220,6 +230,7 @@ bool PasswordAnalyzer::isYear(const std::string &pw) const {
     return false;
 }
 
+// Maps numerical score to Category enum
 PasswordAnalyzer::Category PasswordAnalyzer::scoreToCategory(int score) {
     if (score < 0)    return Category::None;
     if (score < 15)   return Category::VeryWeak;

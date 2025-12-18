@@ -51,6 +51,3 @@ bool Item::setNote(const std::string& new_note) {
     return true;
 }
 
-void Item::display() const {
-    // Intentionally left blank to avoid writing to standard output.
-}

@@ -4,13 +4,14 @@
 
 PasswordGenerator::PasswordGenerator(const Options& options) : options_(options) {
 
-    //seed the rng
+    // Seed the random number generator with a hardware random device
     std::random_device rd;
     rng_ = std::mt19937_64(rd());
 
     buildAlphabets();
 }
 
+// Constructs the combined string alphabet based on selected flags
 void PasswordGenerator::buildAlphabets(){
     lowercase_ = "abcdefghijklmnopqrstuvwxyz";
     uppercase_ = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -29,6 +30,7 @@ void PasswordGenerator::buildAlphabets(){
     }
 }
 
+// Returns a random index in range [0, max_exclusive)
 std::size_t PasswordGenerator::randomIndex(std::size_t max_exclusive) {
     if (max_exclusive == 0) {
         throw std::runtime_error("PasswordGenerator: randomIndex called with max_exclusive == 0");
@@ -37,6 +39,7 @@ std::size_t PasswordGenerator::randomIndex(std::size_t max_exclusive) {
     return dist(rng_);
 }
 
+// Returns a random character from the provided string
 char PasswordGenerator::randomFrom(const std::string& charset) {
     if (charset.empty()) {
         throw std::runtime_error("PasswordGenerator: empty charset");
@@ -45,6 +48,7 @@ char PasswordGenerator::randomFrom(const std::string& charset) {
     return charset[idx];
 }
 
+// Implements the Fisher–Yates shuffle algorithm to randomize string character positions
 void PasswordGenerator::shuffleInPlace(std::string& s) {
     if (s.size() <= 1) return;
 
@@ -78,22 +82,22 @@ std::string PasswordGenerator::generate(int length) {
     std::string result;
     result.reserve(static_cast<std::size_t>(length));
 
-    // Step A: one from each enabled category
+    // One from each enabled category
     if (options_.use_lowercase) result.push_back(randomFrom(lowercase_));
     if (options_.use_uppercase) result.push_back(randomFrom(uppercase_));
     if (options_.use_digits)    result.push_back(randomFrom(digits_));
     if (options_.use_symbols)   result.push_back(randomFrom(symbols_));
 
-    // Step B: fill the rest from the combined alphabet
+    // Fill the rest from the combined alphabet
     int remaining = length - categories;
     for (int i = 0; i < remaining; ++i) {
         result.push_back(randomFrom(alphabet_));
     }
 
-    // Step C: shuffle so the guaranteed chars aren't always at the front
+    // Shuffle so the guaranteed chars aren't always at the front
     shuffleInPlace(result);
 
-    // Step D: ensure first character is NOT a symbol (if possible)
+    // Ensure first character is not a symbol (if possible)
     auto is_symbol_char = [this](char c) -> bool {
         return !symbols_.empty() &&
                symbols_.find(c) != std::string::npos;
@@ -122,10 +126,11 @@ std::string PasswordGenerator::generate(int length) {
                 // Force the first character to a non-symbol
                 result[0] = randomFrom(non_symbol_alphabet);
             }
-            // If non_symbol_alphabet is empty, it means user enabled ONLY symbols.
-            // In that case it's impossible to satisfy "no symbol first char"
-            // without overriding their choice, so we just leave it as-is.
-        }
+            /* If non_symbol_alphabet is empty, it means user enabled ONLY symbols.
+             * In that case it's impossible to satisfy "no symbol first char" without overriding their choice
+             * So we just leave it as-is.
+             */
+}
     }
     return result;
 }
