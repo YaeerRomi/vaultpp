@@ -1,6 +1,6 @@
-# ENCRYP Password Vault
+# Vault++ Password Vault
 
-ENCRYP is our Object-Oriented Programming assignment project: a desktop password vault built with **Qt 6** and **libsodium**.  
+Vault++ is our Object-Oriented Programming assignment project: a desktop password vault built with **Qt 6** and **libsodium**.  
 The application offers authenticated access to an encrypted database of credentials with a modern UI powered by Qt Widgets and custom controllers.
 
 ---
