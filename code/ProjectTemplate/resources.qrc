@@ -1,0 +1,10 @@
+<RCC>
+    <qresource prefix="/icons">
+        <file alias="app.png">resources/icons/app.png</file>
+        <file alias="save_btn.svg">resources/icons/save_btn.svg</file>
+        <file alias="edit_btn.svg">resources/icons/edit_btn.svg</file>
+        <file alias="show_btn.svg">resources/icons/show_btn.svg</file>
+        <file alias="hide_btn.svg">resources/icons/hide_btn.svg</file>
+        <file alias="delete_btn.svg">resources/icons/delete_btn.svg</file>
+    </qresource>
+</RCC>
