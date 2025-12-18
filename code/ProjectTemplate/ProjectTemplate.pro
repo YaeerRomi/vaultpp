@@ -12,6 +12,7 @@ win32 {
 }
 
 macx {
+    # Replace these paths with where you actually installed libsodium on you mac
     INCLUDEPATH += /usr/local/include
     INCLUDEPATH += /opt/homebrew/include
 

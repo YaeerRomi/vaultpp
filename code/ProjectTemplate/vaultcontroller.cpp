@@ -1,3 +1,17 @@
+/**
+ * vaultcontroller.cpp
+ * Implementation of the vault controller class.
+ * Ctritical logic: Facilitates ui -> code
+ *  Login users
+ *  Signup users
+ *  Change master password
+ *  CRUD for vault items
+ *  set current active users
+ *
+ * Rest is mostly to ensrue managers are up and running
+ */
+
+
 #include "vaultcontroller.h"
 
 #include "applicationcontext.h"
@@ -31,9 +45,11 @@ AuthenticationManager::LoginResult VaultController::login(const std::string& use
         return result;
     }
 
+    // 1. Verify credentials via Auth Manager
     result = auth_->isValidLogin(username, password);
     if (!result.success) return result;
 
+    // 2. Load the full user object (with salt, hash, etc.)
     User lookup_user;
     lookup_user.setUsername(username);
     if (!user_->LoadUser(lookup_user)) {
@@ -42,6 +58,7 @@ AuthenticationManager::LoginResult VaultController::login(const std::string& use
         return result;
     }
 
+    // 3. Initialize the session state
     refreshWorkingUserFromContext();
     if (!working_user_) {
         result.success = false;
@@ -49,6 +66,7 @@ AuthenticationManager::LoginResult VaultController::login(const std::string& use
         return result;
     }
 
+    // 4. Load the user's vault items immediately upon login
     ensureItemManager();
     if (item_mgr_ && !item_mgr_->loadItems()) {
         qWarning() << "VaultController::login: failed to load items for user" << QString::fromStdString(username);
@@ -80,13 +98,19 @@ bool VaultController::changeMasterPassword(const std::string &current_pw, const 
 
     User user = *opt;
 
+    // 1. Update the user's master password (hash and salt) in the DB
     bool ok = user_->changeMasterPassword(current_pw, new_pw);
     if (!ok) {
         return false;
     }
 
+    // 2. Refresh local user state with the NEW encryption key
     refreshWorkingUserFromContext();
 
+    // 3. CRITICAL: Re-encrypt every item with the new key.
+    // Since the master password changed, the derived key changed.
+    // The ItemManager (inside updateItem) handles the re-encryption logic
+    // using the new key currently in the session.
     for (auto &it : user.getItems()) {
         updateItem(it);
     }
