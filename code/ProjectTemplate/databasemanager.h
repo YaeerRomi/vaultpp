@@ -21,7 +21,7 @@ class DatabaseManager
 {
 public:
     explicit DatabaseManager();
-    ~DatabaseManager();
+    virtual ~DatabaseManager();
 
     bool init();
 
@@ -35,23 +35,23 @@ public:
     };
 
     // User methods
-    bool insertUser(const User& user);
-    std::optional<User> getUser(const std::string& username);
-    int getUserId(const std::string& username);
+    virtual bool insertUser(const User& user);
+    virtual std::optional<User> getUser(const std::string& username);
+    virtual int getUserId(const std::string& username);
     // bool deleteUser(const std::strUing& username);
-    bool updateUser(const User& user);
+    virtual bool updateUser(const User& user);
 
     // Item CRUD Methods
-    int insertItem(const User& user, const Item& item);
-    bool updateItemById(int id, const Item &item);
-    bool deleteItemById(const User& user, int id, const Item& item);
-    std::vector<Item> getItemsForUser(const User& user);
+    virtual int insertItem(const User& user, const Item& item);
+    virtual bool updateItemById(int id, const Item &item);
+    virtual bool deleteItemById(const User& user, int id, const Item& item);
+    virtual std::vector<Item> getItemsForUser(const User& user);
 
     // Lockout Methods
-    LockoutState getLockoutState(const std::string& username);
-    bool updateFailedLoginAttempts(const std::string& username, int new_attempts);
-    bool setLockoutTime(const std::string& username, const QDateTime& lockout_until);
-    bool resetLockoutState(const std::string& username);
+    virtual LockoutState getLockoutState(const std::string& username);
+    virtual bool updateFailedLoginAttempts(const std::string& username, int new_attempts);
+    virtual bool setLockoutTime(const std::string& username, const QDateTime& lockout_until);
+    virtual bool resetLockoutState(const std::string& username);
 
 
     // Getters
