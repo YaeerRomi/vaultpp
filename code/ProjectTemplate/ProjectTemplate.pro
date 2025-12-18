@@ -5,6 +5,12 @@ CONFIG += c++17
 TARGET = ProjectTemplate
 TEMPLATE = app
 
+win32 {
+    # Replace these paths with where you actually installed libsodium on your PC
+    INCLUDEPATH += C:/libsodium/include
+    LIBS += -LC:/libsodium/lib -lsodium
+}
+
 macx {
     INCLUDEPATH += /usr/local/include
     INCLUDEPATH += /opt/homebrew/include
