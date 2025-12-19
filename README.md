@@ -16,7 +16,7 @@ Demo video: https://youtu.be/fRSouFSL_SI
    - [Command Line (qmake)](#command-line-qmake)
 5. [Running the App](#running-the-app)
 6. [Project Structure](#project-structure)
-7. [Deliverable 2: Video](#deliverable2-video)
+7. [Deliverable 3: Video](#deliverable2-video)
 
 ---
 
@@ -84,5 +84,5 @@ code/ProjectTemplate/
 └── ProjectTemplate.pro             // qmake project file
 ```
 
-## Deliverable 2: Video
-https://youtu.be/e-Lybo_PnoA
+## Deliverable 3: Video
+https://youtu.be/fRSouFSL_SI
