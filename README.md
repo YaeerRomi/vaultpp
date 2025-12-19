@@ -70,16 +70,18 @@ The database lives inside the build tree (e.g., `build/Qt_6_10_0_for_macOS-Debug
 ## Project Structure
 ```
 code/ProjectTemplate/
-├── applicationcontext.*      // current user & config
-├── authenticationmanager.*   // login verification
-├── databasemanager.*         // SQLite helper
-├── encryptionmanager.*       // libsodium wrapper
-├── item*, user*              // data models
-├── itemmanager.*             // CRUD + encryption per user
-├── logindialog.*, mainwindow.* // UI widgets
-├── vaultcontroller.*         // facade/presenter between UI & managers
-├── main.cpp                  // app entry, wiring
-└── ProjectTemplate.pro       // qmake project file
+├── applicationcontext.*            // current user & config
+├── authenticationmanager.*         // login verification
+├── databasemanager.*               // SQLite helper
+├── encryptionmanager.*             // libsodium wrapper
+├── item*, user*                    // data models
+├── itemmanager.*                   // CRUD + encryption per user
+├── userfactory.*                   // creates User instances & handles credential generation
+├── usermanager.*                   // manages user lifecycle, persistence, & bridging module
+├── logindialog.*, mainwindow.*     // UI widgets
+├── vaultcontroller.*               // facade/presenter between UI & managers
+├── main.cpp                        // app entry, wiring
+└── ProjectTemplate.pro             // qmake project file
 ```
 
 ## Deliverable 2: Video
