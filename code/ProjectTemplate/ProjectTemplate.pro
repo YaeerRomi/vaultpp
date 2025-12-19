@@ -70,3 +70,6 @@ DISTFILES += \
 
 RESOURCES += \
     resources.qrc
+
+SUBDIRS += \
+    ../tests/tests.pro
