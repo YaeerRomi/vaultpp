@@ -3,8 +3,6 @@
 Vault++ is our Object-Oriented Programming assignment project: a desktop password vault built with **Qt 6** and **libsodium**.  
 The application offers authenticated access to an encrypted database of credentials with a modern UI powered by Qt Widgets and custom controllers.
 
-Demo video: https://youtu.be/fRSouFSL_SI
-
 ---
 
 ## Table of Contents
